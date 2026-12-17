@@ -1,0 +1,229 @@
+# Agent Development Guide
+
+This guide is for coding agents making changes in `agora-gradium-two-voice-nextjs`, a Next.js two-voice agent (Agora ASR, Agora-managed OpenAI LLM, Gradium two-voice TTS) built with the `agora-agents` TypeScript SDK.
+
+## How to Load
+
+This repository uses progressive disclosure documentation. Docs live under `docs/ai/` in three levels.
+
+1. Read [docs/ai/L0_repo_card.md](docs/ai/L0_repo_card.md) to identify the repo.
+2. Load ALL 8 files in [docs/ai/L1/](docs/ai/L1/). They are small — load all upfront.
+3. Follow L2 deep-dive links only when L1 isn't detailed enough. The index is at [docs/ai/L1/L2/_index.md](docs/ai/L1/L2/_index.md).
+
+This repo declares `Recipe Role: base` in L0, so also read [docs/ai/RECIPE.md](docs/ai/RECIPE.md) when evaluating extension points, invariants, or stable contracts.
+
+The sections below (Start Here, Patterns, Anti-Patterns, etc.) remain the canonical contributor handbook for hands-on work; the `docs/ai/` tree is the structured summary used by AI agents.
+
+## Start Here
+
+- Read [README.md](./README.md) for setup, commands, verification, and deployment.
+- Use [docs/ai/RECIPE.md](docs/ai/RECIPE.md) for the recipe contract and the agent-ready implementation guide.
+- Use [docs/ai/L1/L2/from_scratch_bootstrap.md](docs/ai/L1/L2/from_scratch_bootstrap.md) for the baseline implementation map.
+- Use [docs/ai/L1/L2/transcript_pipeline.md](docs/ai/L1/L2/transcript_pipeline.md) for transcript and RTM behavior.
+- For layout and responsibilities inside `components/`, `app/api/`, and `lib/`, use [docs/ai/L1/03_code_map.md](docs/ai/L1/03_code_map.md) and [docs/ai/L1/02_architecture.md](docs/ai/L1/02_architecture.md).
+
+## Current System Shape
+
+- App shell: Next.js 16 App Router, React 19, and TypeScript
+- Client RTC: `agora-rtc-react` hooks over `agora-rtc-sdk-ng`
+- Messaging: `agora-rtm` for transcripts, agent state, metrics, and error events
+- Toolkit core: `agora-agent-client-toolkit` for `AgoraVoiceAI`, transcript helpers, and turn status
+- UI components: `agora-agent-uikit` for visualizer, transcript, and mic controls
+- Server SDK: `agora-agents` 2.21.0+ (Gradium `speakers` support) for managed agent session startup. Until 2.21.0 is published, `package.json` links a local build with `file:`; swap it for `^2.21.0` when the release is out
+- API routes: token generation, agent invite, and stop routes live in `app/api`
+- Default agent config: cascaded pipeline built in `lib/agent.ts`: `AresSTT` (Agora's built-in ASR, `en-US` through `turnDetection.language`), `OpenAI` with the Agora-managed model `gpt-4o-mini` (no key, URL or vendor; the SDK sends it as `preset: openai_gpt_4o_mini`), and `GradiumTTS` with two `speakers`. `.env.local` needs Agora credentials plus `GRADIUM_API_KEY`, `GRADIUM_VOICE_ID_1` and `GRADIUM_VOICE_ID_2`; `GRADIUM_SPEAKER_1_NAME` and `GRADIUM_SPEAKER_2_NAME` default to Harper and Nolan
+- The LLM writes `{Name}` before each speaker's words; the system prompt in `lib/agent-config.ts` enforces this, and the client strips the tags into speaker labels with `lib/speaker-tags.ts`
+- Stop uses `createPreviewRoute(client, [PreviewFeatures.GradiumSpeakers])`; `client.stopAgent` cannot stop preview agents
+- Two-voice Gradium is a preview feature. The SDK sees `tts.vendor: gradium` with a non-empty `speakers` list and routes the whole session lifecycle to the preview endpoint automatically
+
+## Supported Modes
+
+### Local Development
+
+- Run from the repo root with `pnpm run dev`.
+- Next.js serves the app and the route handlers at `http://localhost:3000`.
+- Local credentials are read from `.env.local`, written by `agora init my-two-voice-agent --recipe agora-gradium-two-voice-nextjs` (Agora keys), or copied from `env.local.example` and then updated with `agora project env write .env.local` (or `agora quickstart env write .`). Add `GRADIUM_API_KEY`, `GRADIUM_VOICE_ID_1` and `GRADIUM_VOICE_ID_2` by hand.
+
+### Vercel Deployment
+
+- Deploy the repository as a single Next.js app.
+- Set `NEXT_PUBLIC_AGORA_APP_ID`, `NEXT_AGORA_APP_CERTIFICATE`, `GRADIUM_API_KEY`, `GRADIUM_VOICE_ID_1` and `GRADIUM_VOICE_ID_2` (and optionally the two speaker names) in the deployment target.
+- Keep `NEXT_AGORA_APP_CERTIFICATE` and `GRADIUM_API_KEY` server-side only.
+
+## Routing / Ownership
+
+- UI and RTC/RTM client lifecycle live in `components`.
+- Browser-facing API routes live in `app/api`.
+- Shared constants, agent config, transcript normalization and speaker-tag parsing live in `lib`.
+- If a workflow, request contract, or ownership boundary changes, update `README.md`, `AGENTS.md`, and the relevant `docs/ai/` files in the same change.
+
+## Key Files
+
+- `app/api/generate-agora-token/route.ts`: issues RTC + RTM tokens for the browser user.
+- `app/api/invite-agent/route.ts`: reads the Gradium settings, starts the agent session and returns `agent_id` plus `speakers`.
+- `lib/agent-config.ts`: Gradium env parsing and validation, managed model, system prompt and tagged greeting; edit here for personas or the model.
+- `lib/agent.ts`: builds the ASR / LLM / TTS agent with the SDK vendor classes.
+- `app/api/stop-conversation/route.ts`: stops the agent session through the preview route (`createPreviewRoute` plus a ConvoAI token).
+- `components/LandingPage.tsx`: session bootstrap, RTM setup, provider wiring, and conversation lifecycle.
+- `components/ConversationComponent.tsx`: RTC join, mic publication, `AgoraVoiceAI` init, transcript state, and renewals.
+- `components/QuickstartConversationLayout.tsx`: in-call header, transcript rail, and controls dock.
+- `components/QuickstartPipelineMetrics.tsx`: per-stage latency chips from `AGENT_METRICS`.
+- `components/QuickstartTranscriptPanel.tsx`: live transcript rail; splits agent turns into one labelled bubble per speaker.
+- `lib/agora.ts`: shared agent UID defaults.
+- `lib/conversation.ts`: transcript normalization and visualizer state mapping.
+- `lib/speaker-tags.ts`: `parseSpeakerSegments`, the pure `{Name}` tag parser (tests in `lib/speaker-tags.test.ts`).
+- `env.local.example`: local environment template.
+- `scripts/verify-api-contracts.ts`: route contract verification.
+- `lib/*.test.ts`: unit tests (`pnpm test`), including the SDK start body; `DRY_RUN=1 pnpm test` prints it.
+
+## Patterns
+
+### StrictMode Guard (`isReady`)
+
+Both `useJoin` and `useLocalMicrophoneTrack` are gated by `isReady` to prevent double initialization in React StrictMode dev mode. The cleanup fires synchronously before any `setTimeout`, so only the real second mount's timer fires.
+
+```tsx
+const [isReady, setIsReady] = useState(false);
+useEffect(() => {
+  let cancelled = false;
+  const id = setTimeout(() => {
+    if (!cancelled) setIsReady(true);
+  }, 0);
+  return () => {
+    cancelled = true;
+    clearTimeout(id);
+    setIsReady(false);
+  };
+}, []);
+const { isConnected: joinSuccess } = useJoin(config, isReady);
+const { localMicrophoneTrack } = useLocalMicrophoneTrack(isReady);
+```
+
+### Hook Ownership
+
+- `useJoin` owns `client.leave()`; never call it manually.
+- `useLocalMicrophoneTrack` owns track lifecycle; do not manually call `.close()`.
+- `usePublish` owns publish state; mute with `track.setEnabled()` and do not manually unpublish.
+- Mute sends silence before releasing the mic: `setVolume(0)`, then `setEnabled(false)` after `MUTE_RELEASE_DELAY_MS` (1.5 s). Never stop or unpublish the track immediately, or turn detection never ends the user's turn.
+
+### AgoraVoiceAI Init
+
+Initialize `AgoraVoiceAI` from `agora-agent-client-toolkit` inside `ConversationComponent`, gated on `isReady && joinSuccess`.
+
+```tsx
+useEffect(() => {
+  if (!isReady || !joinSuccess) return;
+  // AgoraVoiceAI.init() is called here exactly once.
+}, [isReady, joinSuccess]);
+```
+
+`isReady` becomes true only after the StrictMode fake-unmount cycle completes. Once `isReady` is true, React does not double invoke the effect for later dependency changes such as `joinSuccess` becoming true.
+
+### Transcript and UI Mapping
+
+- Manage `transcript` and `agentState` through `useState` plus `ai.on(TRANSCRIPT_UPDATED, ...)` and `ai.on(AGENT_STATE_CHANGED, ...)`.
+- The toolkit uses `uid="0"` as a sentinel for the local user's speech. Remap that value to `client.uid` before passing messages into the transcript panel, or user speech renders on the agent side.
+- Include `INTERRUPTED` turns in `messageList`; filter only `IN_PROGRESS`. If the agent's first turn is interrupted and omitted, `messageList` stays empty and the transcript panel never shows that first turn.
+
+### Tokens and Styling
+
+- RTM token access must come from `RtcTokenBuilder.buildTokenWithRtm`; a standard RTC-only token does not grant RTM access.
+- Tailwind must scan uikit classes with `./node_modules/agora-agent-uikit/dist/**/*.{js,mjs}` in `tailwind.config.ts`.
+
+## Working Rules
+
+- Prefer the smallest change that keeps the recipe copyable and production-style.
+- Keep RTC client creation StrictMode-safe with `useRef`, not `useMemo`.
+- Keep token generation on `RtcTokenBuilder.buildTokenWithRtm`.
+- Keep transcript UID remapping aligned with the toolkit sentinel behavior.
+- Gradium settings are required server-side env vars; keep them out of client bundles.
+- Keep the `{Name}` format rules in the system prompt; without them Gradium cannot switch voices.
+- Keep README, AGENTS, and `docs/ai/` aligned with implementation changes.
+
+## Commands
+
+From the repo root:
+
+```bash
+pnpm install
+pnpm run doctor
+pnpm run dev
+pnpm run verify
+```
+
+Useful narrower checks:
+
+```bash
+pnpm run lint
+pnpm run typecheck
+pnpm test
+pnpm run verify:api
+pnpm run build
+```
+
+## Verification Safety
+
+- Safe without live Agora credentials:
+  - `pnpm run lint`
+  - `pnpm run typecheck`
+  - `pnpm test`
+  - `pnpm run verify:api`
+  - `pnpm run build`
+- Requires local env setup but not a live Agora session:
+  - `pnpm run doctor`
+  - `pnpm run verify`
+- Often blocked inside restricted sandboxes because of port binding or process spawning:
+  - `pnpm run dev`
+
+## Anti-Patterns / What NOT To Do
+
+- Do not call `client.leave()` manually; it breaks `useJoin` cleanup.
+- Do not call `localMicrophoneTrack.close()` manually; it breaks hook ownership.
+- Do not remove the `isReady` guard.
+- Do not set `reactStrictMode: false` as a workaround.
+- Do not replace `RtcTokenBuilder.buildTokenWithRtm` with an RTC-only token builder.
+- Do not hide SDK requirements only in `CLAUDE.md`; all agent-facing guidance belongs in `AGENTS.md`.
+
+## Done Criteria
+
+Before finishing a change:
+
+1. Run the narrowest relevant verification command.
+2. For shipped app/runtime changes, ensure `pnpm run verify` passes.
+3. If you changed files in `components/` or `app/api/`, verify that `README.md`, this file, and the relevant `docs/ai/` files still match the implementation.
+4. Update root README and affected docs when workflow, request contracts, architecture, or environment guidance changes.
+5. If the change touches workflows, interfaces, gotchas, or security details, update the matching file under [docs/ai/L1/](docs/ai/L1/) and bump `Last Reviewed` in [docs/ai/L0_repo_card.md](docs/ai/L0_repo_card.md).
+
+## Git Conventions
+
+### Commit messages — conventional commits
+
+- **Format:** `type: description` or `type(scope): description`
+- **Types:** `feat:` (new feature), `fix:` (bug fix), `chore:` (maintenance, version bumps), `test:` (test additions/changes), `docs:` (documentation)
+- **Scoped variant:** `feat(scope):`, `fix(scope):` — e.g. `feat(api): add stop-conversation status flag`
+- **Lowercase after prefix** — `feat: add feature`, not `feat: Add feature`
+- **Present tense** — "add feature", not "added feature"
+
+### Branch names
+
+- **Format:** `type/short-description` — lowercase, hyphen-separated
+- **Types match commit types:** `feat/`, `fix/`, `chore/`, `test/`, `docs/`
+- **Examples:** `feat/agent-metrics`, `fix/transcript-uid`, `docs/progressive-disclosure`
+
+### General rules
+
+- **No AI tool names** — never mention AI coding tools or assistants in commit messages or PR descriptions.
+- **No Co-Authored-By trailers** — omit AI attribution lines.
+- **No `--no-verify`** — let git hooks run normally.
+- **No git config changes** — do not modify `user.name` or `user.email`.
+
+## Doc Commands
+
+| Command         | When to use                                                  |
+| --------------- | ------------------------------------------------------------ |
+| generate docs   | No `docs/ai/` directory exists yet                           |
+| update docs     | Code changed since the `Last Reviewed` date in L0            |
+| test docs       | Verify docs give agents the right context (writes `docs/ai/test-results.md`) |
+| fix docs        | Close findings from a docs review or test run                |
+
+The generator and tester live in the [AgoraIO-Community/ai-devkit](https://github.com/AgoraIO-Community/ai-devkit) skill set. See the [progressive disclosure standard](https://github.com/AgoraIO-Community/ai-devkit/blob/main/docs/progressive-disclosure-standard.md) for the full specification.
