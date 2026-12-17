@@ -28,13 +28,13 @@ Implement these pieces in order:
 1. Create a Next.js App Router project with React, TypeScript, Tailwind, and the Agora dependencies from `package.json`.
 2. Add `env.local.example` with `NEXT_PUBLIC_AGORA_APP_ID`, `NEXT_AGORA_APP_CERTIFICATE`, `GRADIUM_API_KEY`, with the optional `GRADIUM_VOICE_ID_1`, `GRADIUM_VOICE_ID_2`, `GRADIUM_SPEAKER_1_NAME` and `GRADIUM_SPEAKER_2_NAME` commented out, showing the Sydney / John defaults.
 3. Implement `GET /api/generate-agora-token` with `RtcTokenBuilder.buildTokenWithRtm`; return `{ token, uid, channel }` and replace invalid or zero UIDs.
-4. Implement `POST /api/invite-agent` with `AgoraClient` and `Agent` with `.withStt(new AresSTT())`, `.withLlm(new OpenAI({ model: 'gpt-4o-mini', ... }))` (Agora-managed, no key) and `.withTts(new GradiumTTS({ apiKey, speakers }))`, `turnDetection.language: 'en-US'`, RTM enabled, metrics enabled, `{ requester_id, channel_name }` input, and `speakers` in the response. The system prompt must require `{Name}` tags.
+4. Implement `POST /api/invite-agent` with `AgoraClient` and `Agent` with `.withStt(new AresSTT())`, `.withLlm(new OpenAI({ model: 'gpt-4o-mini', ... }))` (Agora-managed, no key) and `.withTts(new GradiumTTS({ apiKey, speakers }))`, `turnDetection.language: 'en-US'`, RTM enabled, metrics enabled, `{ requester_id, channel_name }` input, and `agent_id` in the response. The system prompt must require `{Name}` tags.
 5. Implement `POST /api/stop-conversation` with idempotent already-stopping/not-found handling.
 6. Implement `LandingPage` to fetch token, start the agent, log into RTM, subscribe to the channel, mount the conversation, renew tokens, and log out RTM on end.
 7. Implement `ConversationComponent` with StrictMode-safe `isReady`, `useJoin`, `useLocalMicrophoneTrack`, `usePublish`, `AgoraVoiceAI.init`, event subscriptions, token renewal, and hook-owned teardown.
 8. Implement transcript helpers that remap `uid="0"` to the local RTC UID, normalize spacing/timestamps, keep `INTERRUPTED`, and render `IN_PROGRESS` separately.
 9. Add API contract verification for token, invite (request body, missing Gradium settings) and the preview-routed stop, plus unit tests for the speaker-tag parser.
-10. Split agent transcript text into labelled speaker segments with `parseSpeakerSegments`.
+10. Label every agent transcript line `Agents` (the transcript does not say which voice spoke) and remove any `{Name}` tags with `stripSpeakerTags`.
 
 ## Required Copy-Forward Invariants
 

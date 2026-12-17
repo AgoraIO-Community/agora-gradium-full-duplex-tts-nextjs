@@ -54,6 +54,6 @@ Fallback parser:
 
 - `components/ConversationComponent.tsx`: event subscriptions and issue collection.
 - `lib/conversation.ts`: transcript + visualizer mapping transforms.
-- `components/QuickstartTranscriptPanel.tsx`: transcript render sink. Agent turns go through `parseSpeakerSegments` (`lib/speaker-tags.ts`) and render one bubble per speaker, labelled with the name from the `{Name}` tag; untagged text uses the first name from the invite response's `speakers`.
+- `components/QuickstartTranscriptPanel.tsx`: transcript render sink. The transcript does not say which voice spoke, so every agent turn renders as one bubble labelled `Agents`, with its text passed through `stripSpeakerTags` (`lib/speaker-tags.ts`) so any `{Name}` tags are removed.
 - `components/QuickstartPipelineMetrics.tsx`: metrics render sink.
 - `components/ConnectionStatusPanel.tsx`: surfaced connection diagnostics.

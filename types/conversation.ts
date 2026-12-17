@@ -5,8 +5,6 @@ export interface AgoraTokenData {
   uid: string;
   channel: string;
   agentId?: string;
-  /** Two-voice speaker names from /api/invite-agent, first speaker first. */
-  speakers?: string[];
 }
 
 export interface ClientStartRequest {
@@ -22,8 +20,6 @@ export interface AgentResponse {
   agent_id: string;
   create_ts: number;
   state: string;
-  /** Speaker names in order; the first speaker opens every reply. */
-  speakers: string[];
 }
 
 export interface AgoraRenewalTokens {

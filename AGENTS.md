@@ -32,7 +32,8 @@ The sections below (Start Here, Patterns, Anti-Patterns, etc.) remain the canoni
 - Server SDK: `agora-agents` 2.21.0+ (Gradium `speakers` support) for managed agent session startup. Until 2.21.0 is published, `package.json` links a local build with `file:`; swap it for `^2.21.0` when the release is out
 - API routes: token generation, agent invite, and stop routes live in `app/api`
 - Default agent config: cascaded pipeline built in `lib/agent.ts`: `AresSTT` (Agora's built-in ASR, `en-US` through `turnDetection.language`), `OpenAI` with the Agora-managed model `gpt-4o-mini` (no key, URL or vendor; the SDK sends it as `preset: openai_gpt_4o_mini`), and `GradiumTTS` with two `speakers`. `.env.local` needs Agora credentials plus `GRADIUM_API_KEY`; `GRADIUM_VOICE_ID_1` / `GRADIUM_VOICE_ID_2` default to `jtEKaLYNn6iif5PR` / `KWJiFWu2O9nMPYcR` and `GRADIUM_SPEAKER_1_NAME` / `GRADIUM_SPEAKER_2_NAME` to Sydney and John. Voice selection lives in `gradiumConfigFromEnv` in `lib/agent-config.ts`
-- The LLM writes `{Name}` before each speaker's words; the system prompt in `lib/agent-config.ts` enforces this, and the client strips the tags into speaker labels with `lib/speaker-tags.ts`
+- The system prompt in `lib/agent-config.ts` keeps the two hosts on helping the caller plan and brainstorm a voice AI agent. The LLM writes `{Name}` before each speaker's words; every reply starts with a tag, and either host may open. The prompt follows Gradium's full-duplex TTS guidance (https://docs.gradium.ai/guides/full-duplex-tts): short turns, frequent switches, each line adds something, plain punctuation, numbers as words
+- The transcript does not say which voice spoke, so the client labels every agent line `Agents` and `stripSpeakerTags` in `lib/speaker-tags.ts` removes any `{Name}` tags
 - Stop uses `createPreviewRoute(client, [PreviewFeatures.GradiumSpeakers])`; `client.stopAgent` cannot stop preview agents
 - Two-voice Gradium is a preview feature. The SDK sees `tts.vendor: gradium` with a non-empty `speakers` list and routes the whole session lifecycle to the preview endpoint automatically
 
@@ -60,7 +61,7 @@ The sections below (Start Here, Patterns, Anti-Patterns, etc.) remain the canoni
 ## Key Files
 
 - `app/api/generate-agora-token/route.ts`: issues RTC + RTM tokens for the browser user.
-- `app/api/invite-agent/route.ts`: reads the Gradium settings, starts the agent session and returns `agent_id` plus `speakers`.
+- `app/api/invite-agent/route.ts`: reads the Gradium settings, starts the agent session and returns `agent_id`.
 - `lib/agent-config.ts`: Gradium env parsing and validation, managed model, system prompt and tagged greeting; edit here for personas or the model.
 - `lib/agent.ts`: builds the ASR / LLM / TTS agent with the SDK vendor classes.
 - `app/api/stop-conversation/route.ts`: stops the agent session through the preview route (`createPreviewRoute` plus a ConvoAI token).
@@ -68,10 +69,11 @@ The sections below (Start Here, Patterns, Anti-Patterns, etc.) remain the canoni
 - `components/ConversationComponent.tsx`: RTC join, mic publication, `AgoraVoiceAI` init, transcript state, and renewals.
 - `components/QuickstartConversationLayout.tsx`: in-call header, transcript rail, and controls dock.
 - `components/QuickstartPipelineMetrics.tsx`: per-stage latency chips from `AGENT_METRICS`.
-- `components/QuickstartTranscriptPanel.tsx`: live transcript rail; splits agent turns into one labelled bubble per speaker.
+- `components/QuickstartTranscriptPanel.tsx`: live transcript rail; every agent line is labelled `Agents`.
 - `lib/agora.ts`: shared agent UID defaults.
 - `lib/conversation.ts`: transcript normalization and visualizer state mapping.
-- `lib/speaker-tags.ts`: `parseSpeakerSegments`, the pure `{Name}` tag parser (tests in `lib/speaker-tags.test.ts`).
+- `lib/speaker-tags.ts`: the `Agents` label and `stripSpeakerTags` (tests in `lib/speaker-tags.test.ts`). Keep it and its test identical across the Go, Python and Next.js versions of this recipe.
+- `lib/testdata/system-prompt.txt`: the default prompt rendered with Sydney and John; byte-identical in the Go, Python and Next.js versions of this recipe.
 - `env.local.example`: local environment template.
 - `scripts/verify-api-contracts.ts`: route contract verification.
 - `lib/*.test.ts`: unit tests (`pnpm test`), including the SDK start body; `DRY_RUN=1 pnpm test` prints it.

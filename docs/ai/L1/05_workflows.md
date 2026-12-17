@@ -45,7 +45,7 @@ Bootstrap behavior:
 
 ## Change Transcript Rendering
 
-1. Update transforms in `lib/conversation.ts`, or speaker-tag parsing in `lib/speaker-tags.ts` (keep it identical across the Go, Python and Next.js recipes and extend `lib/speaker-tags.test.ts`).
+1. Update transforms in `lib/conversation.ts`, or tag stripping in `lib/speaker-tags.ts` (keep it identical across the Go, Python and Next.js recipes and extend `lib/speaker-tags.test.ts`).
 2. Update wiring in `components/ConversationComponent.tsx`.
 3. Ensure `IN_PROGRESS` is separated from history, `INTERRUPTED` retained in history.
 4. Re-check [transcript_pipeline.md](L2/transcript_pipeline.md) for consistency.
@@ -81,7 +81,7 @@ Bootstrap behavior:
 
 ## Workflow: Modify Transcript UX
 
-1. Update transforms in `lib/conversation.ts`, or speaker-tag parsing in `lib/speaker-tags.ts` (keep it identical across the Go, Python and Next.js recipes and extend `lib/speaker-tags.test.ts`).
+1. Update transforms in `lib/conversation.ts`, or tag stripping in `lib/speaker-tags.ts` (keep it identical across the Go, Python and Next.js recipes and extend `lib/speaker-tags.test.ts`).
 2. Update render usage in transcript/layout components.
 3. Validate edge states (`IN_PROGRESS`, `INTERRUPTED`, empty history).
 4. Reconcile guidance in [transcript_pipeline.md](L2/transcript_pipeline.md).
@@ -90,7 +90,7 @@ Bootstrap behavior:
 ## Workflow: Change the Voices or Speaker Names
 
 1. The defaults are Sydney (`jtEKaLYNn6iif5PR`) and John (`KWJiFWu2O9nMPYcR`). Set `GRADIUM_VOICE_ID_1` and `GRADIUM_VOICE_ID_2` in `.env.local` to change the voices, or change `gradiumConfigFromEnv` in `lib/agent-config.ts` to pick them another way (per-user choice, database, UI picker).
-2. Set `GRADIUM_SPEAKER_1_NAME` and `GRADIUM_SPEAKER_2_NAME` to rename the speakers. The prompt, greeting, Gradium `speakers` and the `speakers` field returned to the client all follow the configured names.
+2. Set `GRADIUM_SPEAKER_1_NAME` and `GRADIUM_SPEAKER_2_NAME` to rename the speakers. The prompt, greeting and Gradium `speakers` follow the configured names.
 3. Keep `speakers` set on `GradiumTTS`: that is what routes the session to the preview endpoint.
 3. Re-run `pnpm run verify` before shipping.
 

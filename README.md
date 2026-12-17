@@ -1,6 +1,6 @@
 # agora-gradium-two-voice-nextjs
 
-A Next.js voice agent with two assistants, Sydney and John, who answer you together in two different voices. It runs on Agora Conversational AI Engine as a cascaded pipeline: Agora's built-in speech recognition, an Agora-managed OpenAI model, and [Gradium](https://gradium.ai) text-to-speech with two speakers. The page shows a live transcript labelled by speaker, agent state and per-stage latency. Built with the [`agora-agents`](https://www.npmjs.com/package/agora-agents) TypeScript SDK.
+A Next.js voice agent with two assistants, Sydney and John, who help you plan and brainstorm a voice AI agent of your own, talking together in two different voices. It runs on Agora Conversational AI Engine as a cascaded pipeline: Agora's built-in speech recognition, an Agora-managed OpenAI model, and [Gradium](https://gradium.ai) text-to-speech with two speakers. The page shows a live transcript, agent state and per-stage latency. Built with the [`agora-agents`](https://www.npmjs.com/package/agora-agents) TypeScript SDK.
 
 Two-voice Gradium TTS is a preview feature. The SDK routes the whole session to the preview endpoint for you; you only supply credentials. It requires `agora-agents` 2.21.0 or later.
 
@@ -33,7 +33,7 @@ cd my-two-voice-agent
 GRADIUM_API_KEY=<your Gradium API key>
 ```
 
-The two assistants, Sydney and John, already have default Gradium voices. Sydney is the planner (organised and warm, opens every reply, reflects back the goal, constraints and next step) and John is the ideas person (inventive and a little playful, builds on Sydney with concrete ideas or a friendly counterpoint); they also talk to each other, then hand the choice back to you. They have no tools or live data, so they plan around that and never invent prices or bookings. See [Environment variables](#environment-variables) to override them.
+The two assistants, Sydney and John, already have default Gradium voices. They help you plan a voice AI agent: what it is for, its persona and prompt, a cascading pipeline or a speech-to-speech model, vendors and voices, latency and turn-taking, tools, and testing. Sydney is the planner (organised and warm, turns what you want into a goal, constraints and a next step) and John is the ideas person (inventive and a little playful, suggests concrete options or a friendly counterpoint). Either of them can speak first. They talk to each other in short turns, then hand the choice back to you. They have no tools or live data, so they never invent prices or limits and point you to the Agora documentation instead. See [Environment variables](#environment-variables) to override them.
 
 Then:
 
@@ -68,7 +68,7 @@ Defined in [`env.local.example`](./env.local.example).
 | `NEXT_PUBLIC_AGORA_APP_ID` | yes | | client + server | Agora App ID. |
 | `NEXT_AGORA_APP_CERTIFICATE` | yes | | server only | Agora App Certificate. |
 | `GRADIUM_API_KEY` | yes | | server only | Gradium API key. |
-| `GRADIUM_VOICE_ID_1` | no | `jtEKaLYNn6iif5PR` | server only | Gradium voice for the first speaker, who opens every reply (flagship, feminine, en-US, joyful and airy). |
+| `GRADIUM_VOICE_ID_1` | no | `jtEKaLYNn6iif5PR` | server only | Gradium voice for the first speaker (flagship, feminine, en-US, joyful and airy). |
 | `GRADIUM_VOICE_ID_2` | no | `KWJiFWu2O9nMPYcR` | server only | Gradium voice for the second speaker (flagship, masculine, en-US, warm low radio-broadcaster). |
 | `GRADIUM_SPEAKER_1_NAME` | no | `Sydney` | server only | Name of the first speaker. |
 | `GRADIUM_SPEAKER_2_NAME` | no | `John` | server only | Name of the second speaker. Must differ from the first. |
@@ -77,17 +77,27 @@ Voice IDs are not secrets, so the defaults are hard-coded. Empty or whitespace-o
 
 ## How two voices work
 
-1. The system prompt describes the two assistants and tells the LLM to put the speaker's name in braces before their words: `{Sydney} Hi! {John} Hello.` Every reply starts with the first speaker, and the LLM uses no other braces or formatting.
-2. `GradiumTTS` gets both speakers in order through its `speakers` option. Gradium speaks each part in that speaker's voice and switches voice at each `{Name}` tag. Untagged text is spoken by the first speaker.
-3. The greeting is spoken through the TTS too, so it is tagged the same way: `{Sydney} Hi, I'm Sydney. {John} And I'm John. We're here to help you plan and brainstorm — what are you working on?`
-4. The agent transcript arrives over RTM with the tags still in it. The client splits it with `parseSpeakerSegments` in [`lib/speaker-tags.ts`](./lib/speaker-tags.ts) and shows one bubble per speaker with the name as its label. `/api/invite-agent` returns the speaker names so that untagged text is labelled with the first speaker.
+1. The system prompt keeps the two assistants on planning your voice agent and tells the LLM to put the speaker's name in braces before each turn: `{Sydney} Hi! {John} Hello.` Every reply starts with a tag, and either assistant can open, whoever has the most useful thing to say, which keeps the hand-offs natural. The LLM uses no other braces or formatting.
+2. `GradiumTTS` gets both speakers in order through its `speakers` option. Gradium speaks each part in that speaker's voice and switches voice at each `{Name}` tag. Untagged text is spoken in the first speaker's voice, which is why the prompt asks for a tag at the start of every reply.
+3. The greeting is spoken through the TTS too, so it is tagged the same way: `{Sydney} Hi, I'm Sydney. {John} And I'm John. We help you plan and brainstorm voice agents. What would you like to build?`
+4. The agent transcript arrives over RTM, but the text does not say which voice spoke, so the client labels every agent line **Agents**. `stripSpeakerTags` in [`lib/speaker-tags.ts`](./lib/speaker-tags.ts) removes any `{Name}` tags that do reach the client, so braces never show.
+
+### Prompting two voices
+
+The prompt follows Gradium's [full-duplex TTS guidance](https://docs.gradium.ai/guides/full-duplex-tts). Keep these in mind if you edit it:
+
+- Keep turns short and switch speakers often: one to three sentences, no more than about thirty-five words a turn.
+- Make every line add something. A reply that only agrees sounds empty when spoken.
+- Use plain punctuation (full stops, commas, question marks and exclamation marks), contractions, and a plain ending.
+- Write numbers, percentages and units as words.
+- Avoid quoted example phrases in the prompt, because the model tends to repeat them word for word.
 
 Because the session's TTS is Gradium with a `speakers` list, the SDK sends it to the Conversational AI preview endpoint automatically. Single-voice Gradium stays on the production endpoint.
 
 ## How it works
 
 - The browser requests an RTC + RTM token from `/api/generate-agora-token`, logs in to RTM and joins the channel.
-- `POST /api/invite-agent` builds the agent in [`lib/agent.ts`](./lib/agent.ts) from the settings in [`lib/agent-config.ts`](./lib/agent-config.ts) and starts it. The response includes `agent_id` and `speakers`.
+- `POST /api/invite-agent` builds the agent in [`lib/agent.ts`](./lib/agent.ts) from the settings in [`lib/agent-config.ts`](./lib/agent-config.ts) and starts it. The response includes `agent_id`.
 - Audio flows over RTC. Transcripts, agent state, metrics and errors arrive over RTM.
 - `POST /api/stop-conversation` stops the agent through the preview route with `PreviewFeatures.GradiumSpeakers`, because `client.stopAgent` only targets the production endpoint.
 
@@ -98,7 +108,7 @@ Because the session's TTS is Gradium with a `speakers` list, the SDK sends it to
 
 ## Customize
 
-- Personas, format rules and greeting: `buildSystemPrompt` and `buildGreeting` in [`lib/agent-config.ts`](./lib/agent-config.ts). Keep the `{Name}` rules, or the voices will not switch.
+- Personas, topic, format rules and greeting: `buildSystemPrompt` and `buildGreeting` in [`lib/agent-config.ts`](./lib/agent-config.ts). Keep the `{Name}` rules, or the voices will not switch, and update `lib/testdata/system-prompt.txt` when you change the prompt.
 - Names and voices: `GRADIUM_SPEAKER_1_NAME`, `GRADIUM_SPEAKER_2_NAME`, `GRADIUM_VOICE_ID_1`, `GRADIUM_VOICE_ID_2`. Voice selection lives in one function, `gradiumConfigFromEnv` in [`lib/agent-config.ts`](./lib/agent-config.ts). To choose voices another way (a per-user choice, a database, a UI picker), change that function. The SDK just takes a `speakers` list of names and voice IDs.
 - Model: `MANAGED_LLM_MODEL` in [`lib/agent-config.ts`](./lib/agent-config.ts). Agora-managed OpenAI models are `gpt-4o-mini`, `gpt-4.1-mini`, `gpt-5-nano` and `gpt-5-mini`; any other model needs your own OpenAI key and URL.
 - Region: change `Area.US` in the invite and stop routes together.

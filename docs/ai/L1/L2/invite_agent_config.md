@@ -6,7 +6,7 @@
 
 - `lib/agent-config.ts`: pure configuration. `gradiumConfigFromEnv`, `buildSystemPrompt`, `buildGreeting`, `MANAGED_LLM_MODEL`, `ASR_LANGUAGE`.
 - `lib/agent.ts`: `buildTwoVoiceAgent(client, gradium)` builds the `Agent` with the SDK vendor classes.
-- `app/api/invite-agent/route.ts`: receives `{ requester_id, channel_name }` from `LandingPage`, reads the env, starts a session bound to the requester's RTC channel and returns the speaker names.
+- `app/api/invite-agent/route.ts`: receives `{ requester_id, channel_name }` from `LandingPage`, reads the env, starts a session bound to the requester's RTC channel and returns the agent ID.
 
 ## Top-Level Settings
 
@@ -14,12 +14,12 @@
 | --- | --- | --- |
 | `MANAGED_LLM_MODEL` | `gpt-4o-mini` | Agora-managed OpenAI model; no key, URL or vendor. |
 | `ASR_LANGUAGE` | `en-US` | Sent as `turnDetection.language`, which the SDK writes to `asr.language`. |
-| `GRADIUM_SPEAKER_1_NAME` | `Sydney` | First speaker; opens every reply. |
+| `GRADIUM_SPEAKER_1_NAME` | `Sydney` | First speaker. |
 | `GRADIUM_VOICE_ID_1` | `jtEKaLYNn6iif5PR` | First speaker's Gradium voice. |
 | `GRADIUM_SPEAKER_2_NAME` | `John` | Second speaker. |
 | `GRADIUM_VOICE_ID_2` | `KWJiFWu2O9nMPYcR` | Second speaker's Gradium voice. |
-| `buildSystemPrompt(first, second)` | Two assistants | Planner and ideas-person personas plus the `{Name}` format rules. |
-| `buildGreeting(first, second)` | `{Sydney} Hi, I'm Sydney. {John} And I'm John. We're here to help you plan and brainstorm — what are you working on?` | Spoken through the TTS on session start, so it is tagged. |
+| `buildSystemPrompt(first, second)` | Two assistants | Voice-agent planning topic, planner and ideas-person personas, and the `{Name}` format rules. |
+| `buildGreeting(first, second)` | `{Sydney} Hi, I'm Sydney. {John} And I'm John. We help you plan and brainstorm voice agents. What would you like to build?` | Spoken through the TTS on session start, so it is tagged. |
 
 ## The Agent Builder Chain
 
@@ -67,7 +67,7 @@ const agentId = await session.start();
 
 ### Change the personas or format rules
 
-Edit `buildSystemPrompt`. Keep these rules: the speaker's name in braces before their words, every reply starts with the first speaker, short spoken replies, no other braces or markdown. Without the tags Gradium speaks everything in the first voice.
+Edit `buildSystemPrompt`. Keep these rules: a `{Name}` tag at the start of every reply and before each speaker's words, plain punctuation, no other braces or markdown. Either speaker may open. Without the tags Gradium speaks everything in the first voice. Follow Gradium's full-duplex guidance (https://docs.gradium.ai/guides/full-duplex-tts): short turns, frequent switches, each line adds something, numbers as words, and no quoted example phrases. Update `lib/testdata/system-prompt.txt` with the new default; `lib/agent-config.test.ts` checks it.
 
 ### Change the greeting
 
@@ -89,18 +89,17 @@ On success the route returns `AgentResponse`:
 {
   "agent_id": "string",
   "create_ts": 1700000000,
-  "state": "RUNNING",
-  "speakers": ["Sydney", "John"]
+  "state": "RUNNING"
 }
 ```
 
-`agent_id` is what `LandingPage` later passes to `/api/stop-conversation`. `speakers` labels untagged transcript text with the first speaker.
+`agent_id` is what `LandingPage` later passes to `/api/stop-conversation`. The response carries no speaker names: the transcript does not say which voice spoke, so the client labels every agent line `Agents`.
 
 ## Verification
 
 - `lib/agent.test.ts` starts a session with the real SDK and a mocked `fetch`, and asserts the full start body and the preview route. `DRY_RUN=1 pnpm test` prints the body.
-- `lib/agent-config.test.ts` covers env validation, the prompt and the greeting.
-- `scripts/verify-api-contracts.ts` covers the route: `400` on missing fields, the `speakers` response, the join body, the missing-Gradium-settings `500` and the preview-routed stop.
+- `lib/agent-config.test.ts` covers env validation, the prompt (against `lib/testdata/system-prompt.txt`) and the greeting.
+- `scripts/verify-api-contracts.ts` covers the route: `400` on missing fields, the join body, the missing-Gradium-settings `500` and the preview-routed stop.
 
 ```bash
 pnpm test

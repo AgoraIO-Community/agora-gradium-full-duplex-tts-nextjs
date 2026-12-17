@@ -43,7 +43,7 @@ Run `cp` first: `agora project env write` on a clone without an env file writes 
 
 ## Optional Environment Variables
 
-- `GRADIUM_VOICE_ID_1` (default `jtEKaLYNn6iif5PR`): Gradium voice for the first speaker, who opens every reply (server only).
+- `GRADIUM_VOICE_ID_1` (default `jtEKaLYNn6iif5PR`): Gradium voice for the first speaker (server only).
 - `GRADIUM_VOICE_ID_2` (default `KWJiFWu2O9nMPYcR`): Gradium voice for the second speaker (server only).
 - `GRADIUM_SPEAKER_1_NAME`, `GRADIUM_SPEAKER_2_NAME`: speaker names, default `Sydney` and `John`; must differ and contain no braces (server only).
 

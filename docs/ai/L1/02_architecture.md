@@ -8,7 +8,7 @@
 - Browser joins Agora RTC channel and uses RTM for transcript/state/metrics/errors.
 - Server-side routes mint token and call Agora Agent Server SDK.
 - Agent runs a cascaded pipeline in Agora cloud: Agora ASR (Ares), an Agora-managed OpenAI LLM and Gradium TTS with two speakers. Two-voice Gradium routes the session to the preview endpoint.
-- The LLM tags each speaker's words with `{Name}`; Gradium switches voice on the tags and the client turns them into speaker labels.
+- The LLM tags each speaker's words with `{Name}`; Gradium switches voice on the tags. The transcript does not say which voice spoke, so the client labels every agent line `Agents`.
 
 ## Component Graph
 

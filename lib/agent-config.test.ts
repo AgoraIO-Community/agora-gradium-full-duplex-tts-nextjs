@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 
 import {
@@ -104,20 +105,32 @@ test('rejects braces and duplicate speaker names', () => {
 test('system prompt explains the {Name} tag format with the configured names', () => {
   const prompt = buildSystemPrompt('Ivy', 'Max');
   for (const expected of [
+    'You are Ivy and Max,',
+    'plan and brainstorm a voice AI agent',
+    'Either of you can speak first',
     '{Ivy} Hi! {Max} Hello.',
-    'Every reply starts with {Ivy}',
-    'Never use braces for anything else',
-    'keep replies short',
-    'no markdown',
+    'Start every reply with a speaker tag',
+    'Only use the names Ivy and Max in braces.',
+    'Write numbers, percentages and units as words.',
   ]) {
     assert.ok(prompt.includes(expected), `prompt is missing ${expected}`);
   }
   assert.ok(!prompt.includes('Sydney') && !prompt.includes('John'));
 });
 
+// Pins the exact default prompt. The Go and Python recipes keep a
+// byte-identical copy of lib/testdata/system-prompt.txt.
+test('system prompt matches the golden file', () => {
+  const golden = readFileSync(
+    new URL('./testdata/system-prompt.txt', import.meta.url),
+    'utf8',
+  );
+  assert.equal(buildSystemPrompt('Sydney', 'John'), golden);
+});
+
 test('greeting is tagged for both speakers', () => {
   assert.equal(
     buildGreeting('Sydney', 'John'),
-    "{Sydney} Hi, I'm Sydney. {John} And I'm John. We're here to help you plan and brainstorm — what are you working on?",
+    "{Sydney} Hi, I'm Sydney. {John} And I'm John. We help you plan and brainstorm voice agents. What would you like to build?",
   );
 });

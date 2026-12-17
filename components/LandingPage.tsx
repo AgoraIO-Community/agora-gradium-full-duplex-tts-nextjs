@@ -136,7 +136,6 @@ export default function LandingPage() {
       setAgoraData({
         ...responseData,
         agentId: agentData?.agent_id,
-        speakers: agentData?.speakers,
       });
       setShowConversation(true);
     } catch (err) {

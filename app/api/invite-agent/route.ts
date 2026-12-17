@@ -70,7 +70,6 @@ export async function POST(request: NextRequest) {
       agent_id: agentId,
       create_ts: Math.floor(Date.now() / 1000),
       state: 'RUNNING',
-      speakers: gradium.speakers.map((speaker) => speaker.name),
     } as AgentResponse);
   } catch (error) {
     console.error('Error starting conversation:', error);

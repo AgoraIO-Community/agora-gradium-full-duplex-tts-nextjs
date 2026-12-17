@@ -176,10 +176,6 @@ async function verifyInviteAgentSuccess() {
       'POST /api/invite-agent should return RUNNING state',
     );
     assert(
-      JSON.stringify(body.speakers) === JSON.stringify(['Sydney', 'John']),
-      'POST /api/invite-agent should return the speaker names in order',
-    );
-    assert(
       capturedSessionConfig !== null,
       'POST /api/invite-agent should call createSession',
     );

@@ -38,7 +38,8 @@ types/               Shared TypeScript route/component contracts
 - `conversation.ts`: transcript normalization, spacing cleanup, timestamp normalization, visualizer state mapping.
 - `agent-config.ts`: Gradium env parsing and validation, managed model, ASR language, system prompt and tagged greeting (server side).
 - `agent.ts`: `buildTwoVoiceAgent`, the `AresSTT` / `OpenAI` / `GradiumTTS` agent builder (server side).
-- `speaker-tags.ts`: `parseSpeakerSegments`, the pure `{Name}` tag parser used by the transcript panel.
+- `speaker-tags.ts`: `AGENT_LABEL` (`Agents`) and `stripSpeakerTags`, used by the transcript panel.
+- `testdata/system-prompt.txt`: the default prompt; identical in the Go, Python and Next.js recipes.
 - `*.test.ts`: unit tests run by `pnpm test` (`node --import tsx --test`).
 
 ## Validation and Tooling
@@ -52,7 +53,7 @@ types/               Shared TypeScript route/component contracts
 - Change agent prompt/model/VAD -> `app/api/invite-agent/route.ts`.
 - Change token policy/channel naming -> `app/api/generate-agora-token/route.ts`.
 - Change transcript mapping behavior -> `lib/conversation.ts` + `components/ConversationComponent.tsx`.
-- Change speaker labels -> `lib/speaker-tags.ts` + `components/QuickstartTranscriptPanel.tsx`.
+- Change the agent transcript label -> `lib/speaker-tags.ts` + `components/QuickstartTranscriptPanel.tsx`.
 - Change personas, greeting, model or voices -> `lib/agent-config.ts` (+ `lib/agent.ts` for vendor classes).
 - Change session bootstrap UX -> `components/LandingPage.tsx`.
 

@@ -65,9 +65,9 @@ This is the complete `.env.local` contract.
 
 ## Test Coverage for Interfaces
 
-- `scripts/verify-api-contracts.ts` asserts token generation, input validation, the missing-Gradium-settings error, the invite request body (Ares ASR, managed LLM preset, Gradium speakers, preview route), the `speakers` response field and the preview-routed stop.
+- `scripts/verify-api-contracts.ts` asserts token generation, input validation, the missing-Gradium-settings error, the invite request body (Ares ASR, managed LLM preset, Gradium speakers, preview route) and the preview-routed stop.
 - `lib/agent.test.ts` drives the real SDK with a mocked `fetch` and asserts the full start body; `DRY_RUN=1 pnpm test` prints it.
-- `lib/agent-config.test.ts` and `lib/speaker-tags.test.ts` cover env validation, the prompt and greeting, and `{Name}` tag parsing.
+- `lib/agent-config.test.ts` and `lib/speaker-tags.test.ts` cover env validation, the prompt (against `lib/testdata/system-prompt.txt`) and greeting, and `{Name}` tag stripping.
 
 ## Shared Client-Side Interfaces
 

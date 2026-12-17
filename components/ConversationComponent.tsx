@@ -517,7 +517,6 @@ export default function ConversationComponent({
           messageList={messageList}
           currentInProgressMessage={currentInProgressMessage}
           agentUID={agentUID}
-          speakers={agoraData.speakers}
         />
       }
       visualizer={
