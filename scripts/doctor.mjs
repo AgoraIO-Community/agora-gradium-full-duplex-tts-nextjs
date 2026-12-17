@@ -24,7 +24,7 @@ if (!fs.existsSync(envExamplePath)) {
 }
 
 if (!fs.existsSync(envPath)) {
-  fail('Missing .env.local. Run `cp env.local.example .env.local`, then `agora project env write .env.local` (or `agora quickstart env write .`) and fill in the Gradium values.');
+  fail('Missing .env.local. Run `cp env.local.example .env.local`, then `agora project env write .env.local` (or `agora quickstart env write .`) and fill in GRADIUM_API_KEY.');
 }
 
 const envContents = fs.readFileSync(envPath, 'utf8');
@@ -32,8 +32,6 @@ for (const key of [
   'NEXT_PUBLIC_AGORA_APP_ID',
   'NEXT_AGORA_APP_CERTIFICATE',
   'GRADIUM_API_KEY',
-  'GRADIUM_VOICE_ID_1',
-  'GRADIUM_VOICE_ID_2',
 ]) {
   const matcher = new RegExp(`^${key}=.+$`, 'm');
   if (!matcher.test(envContents)) {

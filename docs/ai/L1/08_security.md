@@ -70,7 +70,7 @@
 
 - `NEXT_PUBLIC_AGORA_APP_ID` set for all required environments.
 - `NEXT_AGORA_APP_CERTIFICATE` set as server-side secret only.
-- `GRADIUM_API_KEY`, `GRADIUM_VOICE_ID_1` and `GRADIUM_VOICE_ID_2` set server-side.
+- `GRADIUM_API_KEY` set server-side (voice IDs are not secrets).
 - Preview environments use non-production credentials.
 
 ## Security-Relevant Files

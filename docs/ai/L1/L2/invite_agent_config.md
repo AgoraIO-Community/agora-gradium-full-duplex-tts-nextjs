@@ -14,10 +14,12 @@
 | --- | --- | --- |
 | `MANAGED_LLM_MODEL` | `gpt-4o-mini` | Agora-managed OpenAI model; no key, URL or vendor. |
 | `ASR_LANGUAGE` | `en-US` | Sent as `turnDetection.language`, which the SDK writes to `asr.language`. |
-| `GRADIUM_SPEAKER_1_NAME` | `Harper` | First speaker; opens every reply. |
-| `GRADIUM_SPEAKER_2_NAME` | `Nolan` | Second speaker. |
+| `GRADIUM_SPEAKER_1_NAME` | `Sydney` | First speaker; opens every reply. |
+| `GRADIUM_VOICE_ID_1` | `jtEKaLYNn6iif5PR` | First speaker's Gradium voice. |
+| `GRADIUM_SPEAKER_2_NAME` | `John` | Second speaker. |
+| `GRADIUM_VOICE_ID_2` | `KWJiFWu2O9nMPYcR` | Second speaker's Gradium voice. |
 | `buildSystemPrompt(first, second)` | Two co-hosts | Personas plus the `{Name}` format rules. |
-| `buildGreeting(first, second)` | `{Harper} Hi, I'm Harper. {Nolan} And I'm Nolan. What should we talk about?` | Spoken through the TTS on session start, so it is tagged. |
+| `buildGreeting(first, second)` | `{Sydney} Hi, I'm Sydney. {John} And I'm John. What should we talk about?` | Spoken through the TTS on session start, so it is tagged. |
 
 ## The Agent Builder Chain
 
@@ -73,7 +75,7 @@ Edit `buildGreeting`. Keep the `{Name}` tags; the TTS speaks the greeting.
 
 ### Change the voices or names
 
-Set `GRADIUM_VOICE_ID_1`, `GRADIUM_VOICE_ID_2`, `GRADIUM_SPEAKER_1_NAME` and `GRADIUM_SPEAKER_2_NAME`. Names must differ and must not contain `{` or `}`.
+Set `GRADIUM_VOICE_ID_1`, `GRADIUM_VOICE_ID_2`, `GRADIUM_SPEAKER_1_NAME` and `GRADIUM_SPEAKER_2_NAME`, or change `gradiumConfigFromEnv` in `lib/agent-config.ts` to pick voices another way (per-user choice, database, UI picker). Names must differ and must not contain `{` or `}`.
 
 ### Change the model
 
@@ -88,7 +90,7 @@ On success the route returns `AgentResponse`:
   "agent_id": "string",
   "create_ts": 1700000000,
   "state": "RUNNING",
-  "speakers": ["Harper", "Nolan"]
+  "speakers": ["Sydney", "John"]
 }
 ```
 
@@ -111,7 +113,7 @@ pnpm run typecheck
 | Symptom | Cause |
 | --- | --- |
 | `400 channel_name and requester_id are required` | Browser sent an empty body or wrong field names. |
-| `500 missing required Gradium settings: ...` | One or more of `GRADIUM_API_KEY`, `GRADIUM_VOICE_ID_1`, `GRADIUM_VOICE_ID_2` is not set. |
+| `500 missing required Gradium settings: ...` | `GRADIUM_API_KEY` is not set. |
 | `500 GRADIUM_SPEAKER_... must differ` or `must not contain { or }` | Invalid speaker names. |
 | `500 Missing required environment variable: NEXT_AGORA_APP_CERTIFICATE` | Agora credentials missing in env. |
 | Agent joins but never speaks | Invalid Gradium key or voice IDs. |

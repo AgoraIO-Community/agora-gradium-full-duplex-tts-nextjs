@@ -21,7 +21,7 @@ Install the Agora CLI from the [Agora CLI repository](https://github.com/AgoraIO
 ```bash
 agora init my-two-voice-agent --recipe agora-gradium-two-voice-nextjs   # clone + writes .env.local with the Agora keys
 cd my-two-voice-agent
-# add GRADIUM_API_KEY, GRADIUM_VOICE_ID_1 and GRADIUM_VOICE_ID_2 to .env.local
+# add GRADIUM_API_KEY to .env.local
 pnpm install
 agora project doctor --deep
 ```
@@ -31,7 +31,7 @@ Manual path:
 1. `git clone https://github.com/AgoraIO-Community/agora-gradium-two-voice-nextjs` and `cd agora-gradium-two-voice-nextjs`
 2. `cp env.local.example .env.local`
 3. `agora project env write .env.local` (run `agora project use <project>` first, or pass `--project <name-or-id>`), or `agora quickstart env write .`
-4. Fill in `GRADIUM_API_KEY`, `GRADIUM_VOICE_ID_1` and `GRADIUM_VOICE_ID_2`.
+4. Fill in `GRADIUM_API_KEY`.
 
 Run `cp` first: `agora project env write` on a clone without an env file writes only the two Agora keys.
 
@@ -40,9 +40,14 @@ Run `cp` first: `agora project env write` on a clone without an env file writes 
 - `NEXT_PUBLIC_AGORA_APP_ID`: Agora project App ID.
 - `NEXT_AGORA_APP_CERTIFICATE`: Agora App Certificate (server only).
 - `GRADIUM_API_KEY`: Gradium API key (server only).
-- `GRADIUM_VOICE_ID_1`: Gradium voice for the first speaker, who opens every reply (server only).
-- `GRADIUM_VOICE_ID_2`: Gradium voice for the second speaker (server only).
-- `GRADIUM_SPEAKER_1_NAME`, `GRADIUM_SPEAKER_2_NAME` (optional): speaker names, default `Harper` and `Nolan`; must differ and contain no braces (server only).
+
+## Optional Environment Variables
+
+- `GRADIUM_VOICE_ID_1` (default `jtEKaLYNn6iif5PR`): Gradium voice for the first speaker, who opens every reply (server only).
+- `GRADIUM_VOICE_ID_2` (default `KWJiFWu2O9nMPYcR`): Gradium voice for the second speaker (server only).
+- `GRADIUM_SPEAKER_1_NAME`, `GRADIUM_SPEAKER_2_NAME`: speaker names, default `Sydney` and `John`; must differ and contain no braces (server only).
+
+Empty or whitespace-only values count as unset. Voice selection lives in `gradiumConfigFromEnv` in `lib/agent-config.ts`; change it to pick voices another way (per-user choice, database, UI picker).
 
 Missing Gradium values make `/api/invite-agent` return `500` with `missing required Gradium settings: ... (set them in .env.local)`. Agent behavior defaults live in `lib/agent-config.ts`. `agora-agents` 2.21.0+ is required for Gradium `speakers`; until it is published, `package.json` links a local SDK build with `file:`. Two-voice Gradium is a preview feature; the SDK routes the session to the preview endpoint automatically.
 

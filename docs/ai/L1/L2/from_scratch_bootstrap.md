@@ -26,7 +26,7 @@ Why: provider schemas, SDK builder fields, token behavior, and RTM event details
 Implement these pieces in order:
 
 1. Create a Next.js App Router project with React, TypeScript, Tailwind, and the Agora dependencies from `package.json`.
-2. Add `env.local.example` with `NEXT_PUBLIC_AGORA_APP_ID`, `NEXT_AGORA_APP_CERTIFICATE`, `GRADIUM_API_KEY`, `GRADIUM_VOICE_ID_1` and `GRADIUM_VOICE_ID_2` (optional `GRADIUM_SPEAKER_1_NAME`, `GRADIUM_SPEAKER_2_NAME`).
+2. Add `env.local.example` with `NEXT_PUBLIC_AGORA_APP_ID`, `NEXT_AGORA_APP_CERTIFICATE`, `GRADIUM_API_KEY`, with the optional `GRADIUM_VOICE_ID_1`, `GRADIUM_VOICE_ID_2`, `GRADIUM_SPEAKER_1_NAME` and `GRADIUM_SPEAKER_2_NAME` commented out, showing the Sydney / John defaults.
 3. Implement `GET /api/generate-agora-token` with `RtcTokenBuilder.buildTokenWithRtm`; return `{ token, uid, channel }` and replace invalid or zero UIDs.
 4. Implement `POST /api/invite-agent` with `AgoraClient` and `Agent` with `.withStt(new AresSTT())`, `.withLlm(new OpenAI({ model: 'gpt-4o-mini', ... }))` (Agora-managed, no key) and `.withTts(new GradiumTTS({ apiKey, speakers }))`, `turnDetection.language: 'en-US'`, RTM enabled, metrics enabled, `{ requester_id, channel_name }` input, and `speakers` in the response. The system prompt must require `{Name}` tags.
 5. Implement `POST /api/stop-conversation` with idempotent already-stopping/not-found handling.

@@ -13,8 +13,17 @@ export const MANAGED_LLM_MODEL = 'gpt-4o-mini';
 /** Language Agora's built-in ASR (Ares) listens for. */
 export const ASR_LANGUAGE = 'en-US';
 
-export const DEFAULT_SPEAKER_1_NAME = 'Harper';
-export const DEFAULT_SPEAKER_2_NAME = 'Nolan';
+/**
+ * Default co-hosts. Voice IDs are public identifiers, not secrets, so they are
+ * hard-coded here and can be overridden with GRADIUM_VOICE_ID_1/2 and
+ * GRADIUM_SPEAKER_1_NAME/2_NAME.
+ */
+export const DEFAULT_SPEAKER_1_NAME = 'Sydney';
+/** Flagship, feminine, en-US, joyful and airy. */
+export const DEFAULT_SPEAKER_1_VOICE_ID = 'jtEKaLYNn6iif5PR';
+export const DEFAULT_SPEAKER_2_NAME = 'John';
+/** Flagship, masculine, en-US, warm low radio-broadcaster. */
+export const DEFAULT_SPEAKER_2_VOICE_ID = 'KWJiFWu2O9nMPYcR';
 
 export interface SpeakerConfig {
   name: string;
@@ -30,32 +39,27 @@ export interface GradiumConfig {
 type Env = Record<string, string | undefined>;
 
 /**
- * Reads the Gradium key, the two voice IDs and the optional speaker names.
- * Throws an Error that names every missing or invalid setting.
+ * Reads the Gradium key and picks the two speakers.
+ *
+ * This function is the one place that decides which voices the agent uses.
+ * To pick voices another way (a per-user choice, a database lookup, a UI
+ * picker), replace the speaker selection below: the SDK just takes a
+ * `speakers` list, each entry with a name and a Gradium voice ID.
+ *
+ * Only GRADIUM_API_KEY is required. Empty or whitespace-only values count as
+ * unset, so a blank line in .env.local falls back to the default.
  */
 export function gradiumConfigFromEnv(env: Env): GradiumConfig {
-  const read = (name: string) => (env[name] ?? '').trim();
+  const read = (name: string, fallback = '') => (env[name] ?? '').trim() || fallback;
   const apiKey = read('GRADIUM_API_KEY');
-  const voice1 = read('GRADIUM_VOICE_ID_1');
-  const voice2 = read('GRADIUM_VOICE_ID_2');
-
-  const missing = (
-    [
-      ['GRADIUM_API_KEY', apiKey],
-      ['GRADIUM_VOICE_ID_1', voice1],
-      ['GRADIUM_VOICE_ID_2', voice2],
-    ] as const
-  )
-    .filter(([, value]) => !value)
-    .map(([name]) => name);
-  if (missing.length > 0) {
+  if (!apiKey) {
     throw new Error(
-      `missing required Gradium settings: ${missing.join(', ')} (set them in .env.local)`,
+      'missing required Gradium settings: GRADIUM_API_KEY (set it in .env.local)',
     );
   }
 
-  const name1 = read('GRADIUM_SPEAKER_1_NAME') || DEFAULT_SPEAKER_1_NAME;
-  const name2 = read('GRADIUM_SPEAKER_2_NAME') || DEFAULT_SPEAKER_2_NAME;
+  const name1 = read('GRADIUM_SPEAKER_1_NAME', DEFAULT_SPEAKER_1_NAME);
+  const name2 = read('GRADIUM_SPEAKER_2_NAME', DEFAULT_SPEAKER_2_NAME);
   for (const [envName, value] of [
     ['GRADIUM_SPEAKER_1_NAME', name1],
     ['GRADIUM_SPEAKER_2_NAME', name2],
@@ -73,8 +77,8 @@ export function gradiumConfigFromEnv(env: Env): GradiumConfig {
   return {
     apiKey,
     speakers: [
-      { name: name1, voiceId: voice1 },
-      { name: name2, voiceId: voice2 },
+      { name: name1, voiceId: read('GRADIUM_VOICE_ID_1', DEFAULT_SPEAKER_1_VOICE_ID) },
+      { name: name2, voiceId: read('GRADIUM_VOICE_ID_2', DEFAULT_SPEAKER_2_VOICE_ID) },
     ],
   };
 }

@@ -9,35 +9,64 @@ import {
 
 const BASE_ENV = {
   GRADIUM_API_KEY: 'gradium-key',
-  GRADIUM_VOICE_ID_1: 'voice-one',
-  GRADIUM_VOICE_ID_2: 'voice-two',
 };
 
-test('names every missing Gradium setting', () => {
-  assert.throws(
-    () => gradiumConfigFromEnv({}),
-    {
-      message:
-        'missing required Gradium settings: GRADIUM_API_KEY, GRADIUM_VOICE_ID_1, GRADIUM_VOICE_ID_2 (set them in .env.local)',
-    },
-  );
-  for (const key of Object.keys(BASE_ENV)) {
-    assert.throws(
-      () => gradiumConfigFromEnv({ ...BASE_ENV, [key]: '  ' }),
-      (error: Error) => error.message.includes(key),
-      `expected an error naming ${key}`,
+const DEFAULT_SPEAKERS = [
+  { name: 'Sydney', voiceId: 'jtEKaLYNn6iif5PR' },
+  { name: 'John', voiceId: 'KWJiFWu2O9nMPYcR' },
+];
+
+test('requires only GRADIUM_API_KEY', () => {
+  const message =
+    'missing required Gradium settings: GRADIUM_API_KEY (set it in .env.local)';
+  assert.throws(() => gradiumConfigFromEnv({}), { message });
+  assert.throws(() => gradiumConfigFromEnv({ GRADIUM_API_KEY: '  ' }), { message });
+  assert.throws(() => gradiumConfigFromEnv({ GRADIUM_API_KEY: '' }), { message });
+});
+
+test('defaults to Sydney and John with their Gradium voices when unset', () => {
+  assert.deepEqual(gradiumConfigFromEnv(BASE_ENV), {
+    apiKey: 'gradium-key',
+    speakers: DEFAULT_SPEAKERS,
+  });
+});
+
+test('treats empty and whitespace-only overrides as unset', () => {
+  for (const blank of ['', '   ']) {
+    assert.deepEqual(
+      gradiumConfigFromEnv({
+        ...BASE_ENV,
+        GRADIUM_VOICE_ID_1: blank,
+        GRADIUM_VOICE_ID_2: blank,
+        GRADIUM_SPEAKER_1_NAME: blank,
+        GRADIUM_SPEAKER_2_NAME: blank,
+      }).speakers,
+      DEFAULT_SPEAKERS,
     );
   }
 });
 
-test('defaults speaker names to Harper and Nolan', () => {
-  assert.deepEqual(gradiumConfigFromEnv(BASE_ENV), {
-    apiKey: 'gradium-key',
-    speakers: [
-      { name: 'Harper', voiceId: 'voice-one' },
-      { name: 'Nolan', voiceId: 'voice-two' },
+test('applies voice ID and name overrides, trimmed', () => {
+  assert.deepEqual(
+    gradiumConfigFromEnv({
+      ...BASE_ENV,
+      GRADIUM_VOICE_ID_1: ' voice-one ',
+      GRADIUM_VOICE_ID_2: 'voice-two',
+      GRADIUM_SPEAKER_1_NAME: ' Ivy ',
+      GRADIUM_SPEAKER_2_NAME: 'Max',
+    }).speakers,
+    [
+      { name: 'Ivy', voiceId: 'voice-one' },
+      { name: 'Max', voiceId: 'voice-two' },
     ],
-  });
+  );
+});
+
+test('overrides are independent of each other', () => {
+  assert.deepEqual(
+    gradiumConfigFromEnv({ ...BASE_ENV, GRADIUM_VOICE_ID_2: 'voice-two' }).speakers,
+    [DEFAULT_SPEAKERS[0], { name: 'John', voiceId: 'voice-two' }],
+  );
 });
 
 test('uses trimmed custom speaker names', () => {
@@ -67,7 +96,7 @@ test('rejects braces and duplicate speaker names', () => {
     /must differ/,
   );
   assert.throws(
-    () => gradiumConfigFromEnv({ ...BASE_ENV, GRADIUM_SPEAKER_2_NAME: 'Harper' }),
+    () => gradiumConfigFromEnv({ ...BASE_ENV, GRADIUM_SPEAKER_2_NAME: 'Sydney' }),
     /must differ/,
   );
 });
@@ -83,12 +112,12 @@ test('system prompt explains the {Name} tag format with the configured names', (
   ]) {
     assert.ok(prompt.includes(expected), `prompt is missing ${expected}`);
   }
-  assert.ok(!prompt.includes('Harper') && !prompt.includes('Nolan'));
+  assert.ok(!prompt.includes('Sydney') && !prompt.includes('John'));
 });
 
 test('greeting is tagged for both speakers', () => {
   assert.equal(
-    buildGreeting('Harper', 'Nolan'),
-    "{Harper} Hi, I'm Harper. {Nolan} And I'm Nolan. What should we talk about?",
+    buildGreeting('Sydney', 'John'),
+    "{Sydney} Hi, I'm Sydney. {John} And I'm John. What should we talk about?",
   );
 });

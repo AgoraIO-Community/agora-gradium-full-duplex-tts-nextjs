@@ -38,11 +38,7 @@ async function startAndRecord(): Promise<Recorded> {
     appId: 'a'.repeat(32),
     appCertificate: 'b'.repeat(32),
   });
-  const gradium = gradiumConfigFromEnv({
-    GRADIUM_API_KEY: 'gradium-key',
-    GRADIUM_VOICE_ID_1: 'voice-one',
-    GRADIUM_VOICE_ID_2: 'voice-two',
-  });
+  const gradium = gradiumConfigFromEnv({ GRADIUM_API_KEY: 'gradium-key' });
   const session = buildTwoVoiceAgent(client, gradium).createSession({
     channel: 'room-1',
     agentUid: '1234',
@@ -72,9 +68,9 @@ test('start body: ares asr, managed openai, two-voice gradium on the preview rou
   for (const key of ['api_key', 'url', 'vendor', 'params']) {
     assert.ok(!(key in props.llm), `managed llm must not send ${key}`);
   }
-  assert.equal(props.llm.greeting_message, buildGreeting('Harper', 'Nolan'));
+  assert.equal(props.llm.greeting_message, buildGreeting('Sydney', 'John'));
   assert.deepEqual(props.llm.system_messages, [
-    { role: 'system', content: buildSystemPrompt('Harper', 'Nolan') },
+    { role: 'system', content: buildSystemPrompt('Sydney', 'John') },
   ]);
 
   // Gradium: two speakers in order, no single voice_id.
@@ -83,8 +79,8 @@ test('start body: ares asr, managed openai, two-voice gradium on the preview rou
     params: {
       api_key: 'gradium-key',
       speakers: [
-        { name: 'Harper', voice_id: 'voice-one' },
-        { name: 'Nolan', voice_id: 'voice-two' },
+        { name: 'Sydney', voice_id: 'jtEKaLYNn6iif5PR' },
+        { name: 'John', voice_id: 'KWJiFWu2O9nMPYcR' },
       ],
     },
   });

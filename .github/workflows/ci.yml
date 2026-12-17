@@ -30,7 +30,7 @@ jobs:
 
       - name: Create stub .env.local for doctor
         run: |
-          printf 'NEXT_PUBLIC_AGORA_APP_ID=0123456789abcdef0123456789abcdef\nNEXT_AGORA_APP_CERTIFICATE=fedcba9876543210fedcba9876543210\nGRADIUM_API_KEY=smoke-test-key\nGRADIUM_VOICE_ID_1=smoke-test-voice-1\nGRADIUM_VOICE_ID_2=smoke-test-voice-2\n' > .env.local
+          printf 'NEXT_PUBLIC_AGORA_APP_ID=0123456789abcdef0123456789abcdef\nNEXT_AGORA_APP_CERTIFICATE=fedcba9876543210fedcba9876543210\nGRADIUM_API_KEY=smoke-test-key\n' > .env.local
 
       - name: Verify (lint + typecheck + unit tests + api-contracts + build)
         run: pnpm run verify

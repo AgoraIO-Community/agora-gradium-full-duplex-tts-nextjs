@@ -1,6 +1,6 @@
 # agora-gradium-two-voice-nextjs
 
-A Next.js voice agent with two co-hosts, Harper and Nolan, who answer you together in two different voices. It runs on Agora Conversational AI Engine as a cascaded pipeline: Agora's built-in speech recognition, an Agora-managed OpenAI model, and [Gradium](https://gradium.ai) text-to-speech with two speakers. The page shows a live transcript labelled by speaker, agent state and per-stage latency. Built with the [`agora-agents`](https://www.npmjs.com/package/agora-agents) TypeScript SDK.
+A Next.js voice agent with two co-hosts, Sydney and John, who answer you together in two different voices. It runs on Agora Conversational AI Engine as a cascaded pipeline: Agora's built-in speech recognition, an Agora-managed OpenAI model, and [Gradium](https://gradium.ai) text-to-speech with two speakers. The page shows a live transcript labelled by speaker, agent state and per-stage latency. Built with the [`agora-agents`](https://www.npmjs.com/package/agora-agents) TypeScript SDK.
 
 Two-voice Gradium TTS is a preview feature. The SDK routes the whole session to the preview endpoint for you; you only supply credentials. It requires `agora-agents` 2.21.0 or later.
 
@@ -17,7 +17,7 @@ Two-voice Gradium TTS is a preview feature. The SDK routes the whole session to 
 - Node.js 22+ and pnpm 10+.
 - The [Agora CLI](https://github.com/AgoraIO-Community/cli) (optional, but the fastest path).
 - An Agora project with an App ID, an App Certificate and Conversational AI enabled ([Agora Console](https://console.agora.io)).
-- A Gradium API key and two Gradium voice IDs, one for each speaker.
+- A Gradium API key. The two default voices are built in.
 - `agora-agents` 2.21.0 or later (already set in `package.json`).
 
 ## Quick start
@@ -27,13 +27,13 @@ agora init my-two-voice-agent --recipe agora-gradium-two-voice-nextjs
 cd my-two-voice-agent
 ```
 
-`agora init` clones this repo, binds an Agora project and writes `.env.local` with `NEXT_PUBLIC_AGORA_APP_ID` and `NEXT_AGORA_APP_CERTIFICATE`. Add the Gradium values to `.env.local`:
+`agora init` clones this repo, binds an Agora project and writes `.env.local` with `NEXT_PUBLIC_AGORA_APP_ID` and `NEXT_AGORA_APP_CERTIFICATE`. Add your Gradium API key to `.env.local`:
 
 ```bash
 GRADIUM_API_KEY=<your Gradium API key>
-GRADIUM_VOICE_ID_1=<voice for the first speaker>
-GRADIUM_VOICE_ID_2=<voice for the second speaker>
 ```
+
+The two co-hosts, Sydney and John, already have default Gradium voices. See [Environment variables](#environment-variables) to override them.
 
 Then:
 
@@ -55,7 +55,7 @@ agora project env write .env.local   # or: agora quickstart env write .
 pnpm install
 ```
 
-Copy the example first: `agora project env write` updates the two Agora keys in place and keeps the Gradium lines. On a clone without an existing `.env.local` it writes only the Agora keys. Then fill in `GRADIUM_API_KEY`, `GRADIUM_VOICE_ID_1` and `GRADIUM_VOICE_ID_2` in `.env.local`.
+Copy the example first: `agora project env write` updates the two Agora keys in place and keeps the Gradium lines. On a clone without an existing `.env.local` it writes only the Agora keys. Then fill in `GRADIUM_API_KEY` in `.env.local`.
 
 Run `pnpm run dev`. If the agent does not join or transcripts are missing, run `agora project doctor --deep`.
 
@@ -68,18 +68,18 @@ Defined in [`env.local.example`](./env.local.example).
 | `NEXT_PUBLIC_AGORA_APP_ID` | yes | | client + server | Agora App ID. |
 | `NEXT_AGORA_APP_CERTIFICATE` | yes | | server only | Agora App Certificate. |
 | `GRADIUM_API_KEY` | yes | | server only | Gradium API key. |
-| `GRADIUM_VOICE_ID_1` | yes | | server only | Gradium voice for the first speaker, who opens every reply. |
-| `GRADIUM_VOICE_ID_2` | yes | | server only | Gradium voice for the second speaker. |
-| `GRADIUM_SPEAKER_1_NAME` | no | `Harper` | server only | Name of the first speaker. |
-| `GRADIUM_SPEAKER_2_NAME` | no | `Nolan` | server only | Name of the second speaker. Must differ from the first. |
+| `GRADIUM_VOICE_ID_1` | no | `jtEKaLYNn6iif5PR` | server only | Gradium voice for the first speaker, who opens every reply (flagship, feminine, en-US, joyful and airy). |
+| `GRADIUM_VOICE_ID_2` | no | `KWJiFWu2O9nMPYcR` | server only | Gradium voice for the second speaker (flagship, masculine, en-US, warm low radio-broadcaster). |
+| `GRADIUM_SPEAKER_1_NAME` | no | `Sydney` | server only | Name of the first speaker. |
+| `GRADIUM_SPEAKER_2_NAME` | no | `John` | server only | Name of the second speaker. Must differ from the first. |
 
-Speaker names must not contain `{` or `}`. If the key or a voice ID is missing, `/api/invite-agent` returns `500` with a message that names each missing setting, for example `missing required Gradium settings: GRADIUM_API_KEY, GRADIUM_VOICE_ID_2 (set them in .env.local)`. Restart the dev server after changing `.env.local`.
+Voice IDs are not secrets, so the defaults are hard-coded. Empty or whitespace-only values count as unset. Speaker names must differ and must not contain `{` or `}`. If `GRADIUM_API_KEY` is missing, `/api/invite-agent` returns `500` with `missing required Gradium settings: GRADIUM_API_KEY (set it in .env.local)`. Restart the dev server after changing `.env.local`.
 
 ## How two voices work
 
-1. The system prompt describes the two co-hosts and tells the LLM to put the speaker's name in braces before their words: `{Harper} Hi! {Nolan} Hello.` Every reply starts with the first speaker, and the LLM uses no other braces or formatting.
+1. The system prompt describes the two co-hosts and tells the LLM to put the speaker's name in braces before their words: `{Sydney} Hi! {John} Hello.` Every reply starts with the first speaker, and the LLM uses no other braces or formatting.
 2. `GradiumTTS` gets both speakers in order through its `speakers` option. Gradium speaks each part in that speaker's voice and switches voice at each `{Name}` tag. Untagged text is spoken by the first speaker.
-3. The greeting is spoken through the TTS too, so it is tagged the same way: `{Harper} Hi, I'm Harper. {Nolan} And I'm Nolan. What should we talk about?`
+3. The greeting is spoken through the TTS too, so it is tagged the same way: `{Sydney} Hi, I'm Sydney. {John} And I'm John. What should we talk about?`
 4. The agent transcript arrives over RTM with the tags still in it. The client splits it with `parseSpeakerSegments` in [`lib/speaker-tags.ts`](./lib/speaker-tags.ts) and shows one bubble per speaker with the name as its label. `/api/invite-agent` returns the speaker names so that untagged text is labelled with the first speaker.
 
 Because the session's TTS is Gradium with a `speakers` list, the SDK sends it to the Conversational AI preview endpoint automatically. Single-voice Gradium stays on the production endpoint.
@@ -99,7 +99,7 @@ Because the session's TTS is Gradium with a `speakers` list, the SDK sends it to
 ## Customize
 
 - Personas, format rules and greeting: `buildSystemPrompt` and `buildGreeting` in [`lib/agent-config.ts`](./lib/agent-config.ts). Keep the `{Name}` rules, or the voices will not switch.
-- Names and voices: `GRADIUM_SPEAKER_1_NAME`, `GRADIUM_SPEAKER_2_NAME`, `GRADIUM_VOICE_ID_1`, `GRADIUM_VOICE_ID_2`.
+- Names and voices: `GRADIUM_SPEAKER_1_NAME`, `GRADIUM_SPEAKER_2_NAME`, `GRADIUM_VOICE_ID_1`, `GRADIUM_VOICE_ID_2`. Voice selection lives in one function, `gradiumConfigFromEnv` in [`lib/agent-config.ts`](./lib/agent-config.ts). To choose voices another way (a per-user choice, a database, a UI picker), change that function. The SDK just takes a `speakers` list of names and voice IDs.
 - Model: `MANAGED_LLM_MODEL` in [`lib/agent-config.ts`](./lib/agent-config.ts). Agora-managed OpenAI models are `gpt-4o-mini`, `gpt-4.1-mini`, `gpt-5-nano` and `gpt-5-mini`; any other model needs your own OpenAI key and URL.
 - Region: change `Area.US` in the invite and stop routes together.
 
@@ -117,20 +117,20 @@ pnpm run verify:api
 pnpm run build
 ```
 
-`pnpm run verify` runs `pnpm run doctor` and then these. `doctor` needs the five required values in `.env.local`. `pnpm test` and `verify:api` mock the network and make no calls to Agora or Gradium. To print the resolved start request, run `DRY_RUN=1 pnpm test`.
+`pnpm run verify` runs `pnpm run doctor` and then these. `doctor` needs the three required values in `.env.local`. `pnpm test` and `verify:api` mock the network and make no calls to Agora or Gradium. To print the resolved start request, run `DRY_RUN=1 pnpm test`.
 
 ## Troubleshooting
 
 - Agent does not join, or transcripts are missing: run `agora project doctor --deep`.
-- `/api/invite-agent` returns `missing required Gradium settings`: add the listed values to `.env.local` and restart the dev server.
+- `/api/invite-agent` returns `missing required Gradium settings`: add `GRADIUM_API_KEY` to `.env.local` and restart the dev server.
 - RTM login fails: keep `RtcTokenBuilder.buildTokenWithRtm` in the token route. An RTC-only token cannot log in to RTM.
-- Agent joins but never speaks: check `GRADIUM_API_KEY` and both voice IDs.
+- Agent joins but never speaks: check `GRADIUM_API_KEY` and any voice ID overrides.
 - Both parts use one voice, or braces are spoken aloud: the LLM output is missing the `{Name}` tags or uses a name that is not configured. Keep the format rules in the system prompt.
 - Transcript speakers inverted: check the `uid === "0"` remap in [`components/ConversationComponent.tsx`](./components/ConversationComponent.tsx).
 
 ## Deploy
 
-Set the five required environment variables (and optionally the two speaker names) in your host, for example Vercel, or build the included `Dockerfile`.
+Set the three required environment variables (and optionally the voice IDs and speaker names) in your host, for example Vercel, or build the included `Dockerfile`.
 
 ## More docs
 

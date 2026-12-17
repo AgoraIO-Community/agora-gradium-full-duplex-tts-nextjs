@@ -5,7 +5,7 @@
 ## Run Locally
 
 1. `agora init my-two-voice-agent --recipe agora-gradium-two-voice-nextjs` (or clone the repo, `cp env.local.example .env.local`, then `agora project env write .env.local` or `agora quickstart env write .`)
-2. Add `GRADIUM_API_KEY`, `GRADIUM_VOICE_ID_1` and `GRADIUM_VOICE_ID_2` to `.env.local`
+2. Add `GRADIUM_API_KEY` to `.env.local`
 3. `pnpm install`
 4. `pnpm run doctor`
 5. `pnpm run dev`
@@ -89,7 +89,7 @@ Bootstrap behavior:
 
 ## Workflow: Change the Voices or Speaker Names
 
-1. Set `GRADIUM_VOICE_ID_1` and `GRADIUM_VOICE_ID_2` in `.env.local` to change the voices.
+1. The defaults are Sydney (`jtEKaLYNn6iif5PR`) and John (`KWJiFWu2O9nMPYcR`). Set `GRADIUM_VOICE_ID_1` and `GRADIUM_VOICE_ID_2` in `.env.local` to change the voices, or change `gradiumConfigFromEnv` in `lib/agent-config.ts` to pick them another way (per-user choice, database, UI picker).
 2. Set `GRADIUM_SPEAKER_1_NAME` and `GRADIUM_SPEAKER_2_NAME` to rename the speakers. The prompt, greeting, Gradium `speakers` and the `speakers` field returned to the client all follow the configured names.
 3. Keep `speakers` set on `GradiumTTS`: that is what routes the session to the preview endpoint.
 3. Re-run `pnpm run verify` before shipping.

@@ -46,7 +46,7 @@ Add a voice agent with two co-hosts who answer together in two voices to a Node/
 - Server packages: `agora-agents` 2.21.0+ and `agora-token`.
 - Browser packages: `agora-rtc-sdk-ng`, `agora-rtc-react`, `agora-rtm`, `agora-agent-client-toolkit` 2.10.0, `agora-agent-uikit` 1.1.0.
 - An Agora project with an App ID, an App Certificate and Conversational AI enabled.
-- A Gradium API key and two Gradium voice IDs.
+- A Gradium API key. The two default voices are built in.
 
 ```bash
 npm install agora-agents@^2.21.0 agora-token
@@ -59,7 +59,7 @@ Run this recipe as is:
 ```bash
 agora init my-two-voice-agent --recipe agora-gradium-two-voice-nextjs
 cd my-two-voice-agent
-# add GRADIUM_API_KEY, GRADIUM_VOICE_ID_1 and GRADIUM_VOICE_ID_2 to .env.local
+# add GRADIUM_API_KEY to .env.local
 pnpm install
 pnpm run dev
 ```
@@ -73,10 +73,10 @@ Environment variables (all server-side except the App ID):
 | `NEXT_PUBLIC_AGORA_APP_ID` | yes | client + server | Agora App ID |
 | `NEXT_AGORA_APP_CERTIFICATE` | yes | server only | Agora App Certificate |
 | `GRADIUM_API_KEY` | yes | server only | Gradium API key |
-| `GRADIUM_VOICE_ID_1` | yes | server only | Voice of the first speaker, who opens every reply |
-| `GRADIUM_VOICE_ID_2` | yes | server only | Voice of the second speaker |
-| `GRADIUM_SPEAKER_1_NAME` | no | server only | First speaker name, default `Harper` |
-| `GRADIUM_SPEAKER_2_NAME` | no | server only | Second speaker name, default `Nolan` |
+| `GRADIUM_VOICE_ID_1` | no | server only | Voice of the first speaker, who opens every reply, default `jtEKaLYNn6iif5PR` |
+| `GRADIUM_VOICE_ID_2` | no | server only | Voice of the second speaker, default `KWJiFWu2O9nMPYcR` |
+| `GRADIUM_SPEAKER_1_NAME` | no | server only | First speaker name, default `Sydney` |
+| `GRADIUM_SPEAKER_2_NAME` | no | server only | Second speaker name, default `John` |
 
 To add the agent to your own app, copy the three route handlers, `lib/agent-config.ts`, `lib/agent.ts`, `lib/speaker-tags.ts` and the client files listed under Architecture, install the packages above, and set the same variables.
 
@@ -126,11 +126,13 @@ The route replaces missing, non-numeric or zero UIDs with a random one and gener
 ```ts
 import { Agent, AresSTT, GradiumTTS, OpenAI } from 'agora-agents';
 
-// lib/agent-config.ts reads GRADIUM_API_KEY, GRADIUM_VOICE_ID_1, GRADIUM_VOICE_ID_2
-// and the optional names, and throws
-// "missing required Gradium settings: ... (set them in .env.local)" when any is missing.
+// lib/agent-config.ts requires GRADIUM_API_KEY and picks the two speakers. Voices
+// default to Sydney and John; GRADIUM_VOICE_ID_1/2 and GRADIUM_SPEAKER_1/2_NAME
+// override them. This function is the one place to swap in another source
+// (per-user choice, database, UI picker): the SDK just takes a `speakers` list.
+// It throws "missing required Gradium settings: GRADIUM_API_KEY (set it in .env.local)".
 const gradium = gradiumConfigFromEnv(process.env);
-const [first, second] = gradium.speakers; // Harper, Nolan by default
+const [first, second] = gradium.speakers; // Sydney, John by default
 
 const agent = new Agent({
   client,
@@ -160,12 +162,12 @@ What the SDK sends:
 
 The system prompt must tell the LLM to:
 
-- put the speaker's name in braces before their words, for example `{Harper} Hi! {Nolan} Hello.`;
+- put the speaker's name in braces before their words, for example `{Sydney} Hi! {John} Hello.`;
 - start every reply with the first speaker;
 - keep replies short and spoken;
 - use no other braces, markdown or formatting.
 
-The greeting is spoken through the TTS, so it is tagged too: `{Harper} Hi, I'm Harper. {Nolan} And I'm Nolan. What should we talk about?`
+The greeting is spoken through the TTS, so it is tagged too: `{Sydney} Hi, I'm Sydney. {John} And I'm John. What should we talk about?`
 
 ### Transcripts
 
@@ -206,7 +208,7 @@ The route treats a `404` or an "already in the process of shutting down" error a
 ## API contract
 
 - `GET /api/generate-agora-token?uid=<int>&channel=<name>` returns `{ token, uid, channel }`. Both parameters are optional. `500` if the Agora variables are missing.
-- `POST /api/invite-agent` takes `{ requester_id, channel_name }` and returns `{ agent_id, create_ts, state: "RUNNING", speakers: [first, second] }`. Missing fields return `400`. Missing env vars (the message names every missing Gradium setting), invalid speaker names or SDK errors return `500` with an `error` message.
+- `POST /api/invite-agent` takes `{ requester_id, channel_name }` and returns `{ agent_id, create_ts, state: "RUNNING", speakers: [first, second] }`. Missing fields return `400`. A missing `GRADIUM_API_KEY`, invalid speaker names or SDK errors return `500` with an `error` message.
 - `POST /api/stop-conversation` takes `{ agent_id }` and returns `{ success: true }` or `{ success: true, state: "already-stopping" }`. A missing `agent_id` returns `400`.
 
 ## The client
@@ -227,7 +229,7 @@ The route treats a `404` or an "already in the process of shutting down" error a
 ## Customize
 
 - Personas, format rules and greeting: `buildSystemPrompt` and `buildGreeting` in `lib/agent-config.ts`. Keep the `{Name}` rules.
-- Names and voices: `GRADIUM_SPEAKER_1_NAME`, `GRADIUM_SPEAKER_2_NAME`, `GRADIUM_VOICE_ID_1`, `GRADIUM_VOICE_ID_2`.
+- Names and voices: `GRADIUM_SPEAKER_1_NAME`, `GRADIUM_SPEAKER_2_NAME`, `GRADIUM_VOICE_ID_1`, `GRADIUM_VOICE_ID_2`, or edit `gradiumConfigFromEnv`.
 - Model: `MANAGED_LLM_MODEL` in `lib/agent-config.ts` (`gpt-4o-mini`, `gpt-4.1-mini`, `gpt-5-nano` or `gpt-5-mini` are Agora-managed).
 - Region: change `Area.US` in the invite and stop routes together (`Area.EU`, `Area.AP`).
 - Agent UID: `DEFAULT_AGENT_UID` in `lib/agora.ts`.
@@ -244,7 +246,7 @@ pnpm run verify:api
 pnpm run build
 ```
 
-`pnpm run verify` runs `doctor`, `lint`, `typecheck`, `test`, `verify:api` and `build`. `doctor` needs the five required variables in `.env.local`. `pnpm test` and `verify:api` mock the network and make no calls. `DRY_RUN=1 pnpm test` prints the resolved start request.
+`pnpm run verify` runs `doctor`, `lint`, `typecheck`, `test`, `verify:api` and `build`. `doctor` needs the three required variables in `.env.local`. `pnpm test` and `verify:api` mock the network and make no calls. `DRY_RUN=1 pnpm test` prints the resolved start request.
 
 In the running app:
 

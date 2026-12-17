@@ -31,7 +31,7 @@ The sections below (Start Here, Patterns, Anti-Patterns, etc.) remain the canoni
 - UI components: `agora-agent-uikit` for visualizer, transcript, and mic controls
 - Server SDK: `agora-agents` 2.21.0+ (Gradium `speakers` support) for managed agent session startup. Until 2.21.0 is published, `package.json` links a local build with `file:`; swap it for `^2.21.0` when the release is out
 - API routes: token generation, agent invite, and stop routes live in `app/api`
-- Default agent config: cascaded pipeline built in `lib/agent.ts`: `AresSTT` (Agora's built-in ASR, `en-US` through `turnDetection.language`), `OpenAI` with the Agora-managed model `gpt-4o-mini` (no key, URL or vendor; the SDK sends it as `preset: openai_gpt_4o_mini`), and `GradiumTTS` with two `speakers`. `.env.local` needs Agora credentials plus `GRADIUM_API_KEY`, `GRADIUM_VOICE_ID_1` and `GRADIUM_VOICE_ID_2`; `GRADIUM_SPEAKER_1_NAME` and `GRADIUM_SPEAKER_2_NAME` default to Harper and Nolan
+- Default agent config: cascaded pipeline built in `lib/agent.ts`: `AresSTT` (Agora's built-in ASR, `en-US` through `turnDetection.language`), `OpenAI` with the Agora-managed model `gpt-4o-mini` (no key, URL or vendor; the SDK sends it as `preset: openai_gpt_4o_mini`), and `GradiumTTS` with two `speakers`. `.env.local` needs Agora credentials plus `GRADIUM_API_KEY`; `GRADIUM_VOICE_ID_1` / `GRADIUM_VOICE_ID_2` default to `jtEKaLYNn6iif5PR` / `KWJiFWu2O9nMPYcR` and `GRADIUM_SPEAKER_1_NAME` / `GRADIUM_SPEAKER_2_NAME` to Sydney and John. Voice selection lives in `gradiumConfigFromEnv` in `lib/agent-config.ts`
 - The LLM writes `{Name}` before each speaker's words; the system prompt in `lib/agent-config.ts` enforces this, and the client strips the tags into speaker labels with `lib/speaker-tags.ts`
 - Stop uses `createPreviewRoute(client, [PreviewFeatures.GradiumSpeakers])`; `client.stopAgent` cannot stop preview agents
 - Two-voice Gradium is a preview feature. The SDK sees `tts.vendor: gradium` with a non-empty `speakers` list and routes the whole session lifecycle to the preview endpoint automatically
@@ -42,12 +42,12 @@ The sections below (Start Here, Patterns, Anti-Patterns, etc.) remain the canoni
 
 - Run from the repo root with `pnpm run dev`.
 - Next.js serves the app and the route handlers at `http://localhost:3000`.
-- Local credentials are read from `.env.local`, written by `agora init my-two-voice-agent --recipe agora-gradium-two-voice-nextjs` (Agora keys), or copied from `env.local.example` and then updated with `agora project env write .env.local` (or `agora quickstart env write .`). Add `GRADIUM_API_KEY`, `GRADIUM_VOICE_ID_1` and `GRADIUM_VOICE_ID_2` by hand.
+- Local credentials are read from `.env.local`, written by `agora init my-two-voice-agent --recipe agora-gradium-two-voice-nextjs` (Agora keys), or copied from `env.local.example` and then updated with `agora project env write .env.local` (or `agora quickstart env write .`). Add `GRADIUM_API_KEY` by hand.
 
 ### Vercel Deployment
 
 - Deploy the repository as a single Next.js app.
-- Set `NEXT_PUBLIC_AGORA_APP_ID`, `NEXT_AGORA_APP_CERTIFICATE`, `GRADIUM_API_KEY`, `GRADIUM_VOICE_ID_1` and `GRADIUM_VOICE_ID_2` (and optionally the two speaker names) in the deployment target.
+- Set `NEXT_PUBLIC_AGORA_APP_ID`, `NEXT_AGORA_APP_CERTIFICATE`, and `GRADIUM_API_KEY` (and optionally the voice IDs and speaker names) in the deployment target.
 - Keep `NEXT_AGORA_APP_CERTIFICATE` and `GRADIUM_API_KEY` server-side only.
 
 ## Routing / Ownership

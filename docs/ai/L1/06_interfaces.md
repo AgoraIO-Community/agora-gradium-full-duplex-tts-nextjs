@@ -58,10 +58,8 @@ Required:
 - `NEXT_PUBLIC_AGORA_APP_ID`
 - `NEXT_AGORA_APP_CERTIFICATE`
 - `GRADIUM_API_KEY` (server only)
-- `GRADIUM_VOICE_ID_1` (server only)
-- `GRADIUM_VOICE_ID_2` (server only)
 
-Optional: `GRADIUM_SPEAKER_1_NAME` (default `Harper`), `GRADIUM_SPEAKER_2_NAME` (default `Nolan`); server only.
+Optional (server only): `GRADIUM_VOICE_ID_1` (default `jtEKaLYNn6iif5PR`), `GRADIUM_VOICE_ID_2` (default `KWJiFWu2O9nMPYcR`), `GRADIUM_SPEAKER_1_NAME` (default `Sydney`), `GRADIUM_SPEAKER_2_NAME` (default `John`). Blank values count as unset.
 
 This is the complete `.env.local` contract.
 

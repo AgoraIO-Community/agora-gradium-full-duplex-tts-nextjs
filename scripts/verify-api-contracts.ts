@@ -20,8 +20,11 @@ function getJson(response: Response) {
 process.env.NEXT_PUBLIC_AGORA_APP_ID = '0123456789abcdef0123456789abcdef';
 process.env.NEXT_AGORA_APP_CERTIFICATE = 'fedcba9876543210fedcba9876543210';
 process.env.GRADIUM_API_KEY = 'test-gradium-key';
-process.env.GRADIUM_VOICE_ID_1 = 'test-voice-1';
-process.env.GRADIUM_VOICE_ID_2 = 'test-voice-2';
+// Voices and names fall back to the built-in defaults when unset or blank.
+delete process.env.GRADIUM_VOICE_ID_1;
+delete process.env.GRADIUM_VOICE_ID_2;
+delete process.env.GRADIUM_SPEAKER_1_NAME;
+delete process.env.GRADIUM_SPEAKER_2_NAME;
 
 async function verifyGenerateAgoraTokenRoute() {
   const { GET: generateAgoraToken } =
@@ -173,7 +176,7 @@ async function verifyInviteAgentSuccess() {
       'POST /api/invite-agent should return RUNNING state',
     );
     assert(
-      JSON.stringify(body.speakers) === JSON.stringify(['Harper', 'Nolan']),
+      JSON.stringify(body.speakers) === JSON.stringify(['Sydney', 'John']),
       'POST /api/invite-agent should return the speaker names in order',
     );
     assert(
@@ -284,8 +287,8 @@ async function verifyInviteAgentJoinBody() {
       params: {
         api_key: 'test-gradium-key',
         speakers: [
-          { name: 'Harper', voice_id: 'test-voice-1' },
-          { name: 'Nolan', voice_id: 'test-voice-2' },
+          { name: 'Sydney', voice_id: 'jtEKaLYNn6iif5PR' },
+          { name: 'John', voice_id: 'KWJiFWu2O9nMPYcR' },
         ],
       },
     };
@@ -303,7 +306,6 @@ async function verifyInviteAgentMissingGradiumEnv() {
   const { POST: inviteAgent } = await import('../app/api/invite-agent/route');
   const originalFetch = globalThis.fetch;
   const originalKey = process.env.GRADIUM_API_KEY;
-  const originalVoice = process.env.GRADIUM_VOICE_ID_2;
   let joinCalled = false;
 
   delete process.env.GRADIUM_API_KEY;
@@ -329,7 +331,7 @@ async function verifyInviteAgentMissingGradiumEnv() {
     assert(
       response.status === 500 &&
         body.error ===
-          'missing required Gradium settings: GRADIUM_API_KEY, GRADIUM_VOICE_ID_2 (set them in .env.local)',
+          'missing required Gradium settings: GRADIUM_API_KEY (set it in .env.local)',
       `missing Gradium env should be a clear 500 (got ${response.status} ${String(body.error)})`,
     );
     assert(!joinCalled, 'missing Gradium env should not call /join');
@@ -337,7 +339,7 @@ async function verifyInviteAgentMissingGradiumEnv() {
     console.error = errorSpy;
     globalThis.fetch = originalFetch;
     process.env.GRADIUM_API_KEY = originalKey;
-    process.env.GRADIUM_VOICE_ID_2 = originalVoice;
+    delete process.env.GRADIUM_VOICE_ID_2;
   }
 }
 

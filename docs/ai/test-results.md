@@ -17,7 +17,7 @@ Verification record, 2026-12-17.
 
 ## Startup without Gradium settings
 
-`next start` with Agora values set and no Gradium values: `POST /api/invite-agent` returned `500` with `missing required Gradium settings: GRADIUM_API_KEY, GRADIUM_VOICE_ID_1, GRADIUM_VOICE_ID_2 (set them in .env.local)`.
+`next start` with Agora values set and no Gradium values: `POST /api/invite-agent` returned `500` with `missing required Gradium settings: GRADIUM_API_KEY (set it in .env.local)`.
 
 ## Not yet verified
 
