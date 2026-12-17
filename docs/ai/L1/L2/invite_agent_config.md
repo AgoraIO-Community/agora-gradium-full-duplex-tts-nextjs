@@ -18,8 +18,8 @@
 | `GRADIUM_VOICE_ID_1` | `jtEKaLYNn6iif5PR` | First speaker's Gradium voice. |
 | `GRADIUM_SPEAKER_2_NAME` | `John` | Second speaker. |
 | `GRADIUM_VOICE_ID_2` | `KWJiFWu2O9nMPYcR` | Second speaker's Gradium voice. |
-| `buildSystemPrompt(first, second)` | Two co-hosts | Personas plus the `{Name}` format rules. |
-| `buildGreeting(first, second)` | `{Sydney} Hi, I'm Sydney. {John} And I'm John. What should we talk about?` | Spoken through the TTS on session start, so it is tagged. |
+| `buildSystemPrompt(first, second)` | Two assistants | Planner and ideas-person personas plus the `{Name}` format rules. |
+| `buildGreeting(first, second)` | `{Sydney} Hi, I'm Sydney. {John} And I'm John. We're here to help you plan and brainstorm — what are you working on?` | Spoken through the TTS on session start, so it is tagged. |
 
 ## The Agent Builder Chain
 

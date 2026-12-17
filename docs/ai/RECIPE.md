@@ -28,7 +28,7 @@ stable_contracts:
 
 ## Goal
 
-Add a voice agent with two co-hosts who answer together in two voices to a Node/Next.js app, or to any TypeScript server. The browser joins an Agora RTC channel and publishes the microphone. A server route starts an Agora Conversational AI agent with a cascaded pipeline: Agora's built-in ASR (`AresSTT`), an Agora-managed OpenAI model (`OpenAI`, no key) and Gradium TTS (`GradiumTTS`) with two `speakers`. The LLM writes `{Name}` before each speaker's words; Gradium switches voice on those tags. The page shows a live transcript with one labelled bubble per speaker, agent state and latency metrics.
+Add a voice agent with two assistants who answer together in two voices to a Node/Next.js app, or to any TypeScript server. The browser joins an Agora RTC channel and publishes the microphone. A server route starts an Agora Conversational AI agent with a cascaded pipeline: Agora's built-in ASR (`AresSTT`), an Agora-managed OpenAI model (`OpenAI`, no key) and Gradium TTS (`GradiumTTS`) with two `speakers`. The LLM writes `{Name}` before each speaker's words; Gradium switches voice on those tags. The page shows a live transcript with one labelled bubble per speaker, agent state and latency metrics.
 
 | Item | Value |
 | --- | --- |
@@ -160,14 +160,14 @@ What the SDK sends:
 
 ### The two-voice format
 
-The system prompt must tell the LLM to:
+The system prompt gives the first speaker the planner persona (opens every reply, structures the goal, constraints and next step) and the second the ideas person persona (builds on it with ideas or a friendly counterpoint). They talk to each other, hand the choice back to the caller, and say briefly that they have no tools or live data. It must also tell the LLM to:
 
 - put the speaker's name in braces before their words, for example `{Sydney} Hi! {John} Hello.`;
 - start every reply with the first speaker;
 - keep replies short and spoken;
 - use no other braces, markdown or formatting.
 
-The greeting is spoken through the TTS, so it is tagged too: `{Sydney} Hi, I'm Sydney. {John} And I'm John. What should we talk about?`
+The greeting is spoken through the TTS, so it is tagged too: `{Sydney} Hi, I'm Sydney. {John} And I'm John. We're here to help you plan and brainstorm — what are you working on?`
 
 ### Transcripts
 

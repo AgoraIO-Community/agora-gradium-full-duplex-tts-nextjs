@@ -118,6 +118,6 @@ test('system prompt explains the {Name} tag format with the configured names', (
 test('greeting is tagged for both speakers', () => {
   assert.equal(
     buildGreeting('Sydney', 'John'),
-    "{Sydney} Hi, I'm Sydney. {John} And I'm John. What should we talk about?",
+    "{Sydney} Hi, I'm Sydney. {John} And I'm John. We're here to help you plan and brainstorm — what are you working on?",
   );
 });
