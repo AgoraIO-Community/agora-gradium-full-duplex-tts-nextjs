@@ -49,7 +49,7 @@ Run `cp` first: `agora project env write` on a clone without an env file writes 
 
 Empty or whitespace-only values count as unset. Voice selection lives in `gradiumConfigFromEnv` in `lib/agent-config.ts`; change it to pick voices another way (per-user choice, database, UI picker).
 
-Missing Gradium values make `/api/invite-agent` return `500` with `missing required Gradium settings: ... (set them in .env.local)`. Agent behavior defaults live in `lib/agent-config.ts`. `agora-agents` 2.21.0+ is required for Gradium `speakers`; until it is published, `package.json` links a local SDK build with `file:`. Two-voice Gradium is a preview feature; the SDK routes the session to the preview endpoint automatically.
+Missing Gradium values make `/api/invite-agent` return `500` with `missing required Gradium settings: ... (set them in .env.local)`. Agent behavior defaults live in `lib/agent-config.ts`. `agora-agents` 2.21.0+ is required for Gradium `speakers`; `package.json` depends on the published `"agora-agents": "^2.21.0"`. Two-voice Gradium is a preview feature; the SDK routes the session to the preview endpoint automatically.
 
 ## Primary Commands
 

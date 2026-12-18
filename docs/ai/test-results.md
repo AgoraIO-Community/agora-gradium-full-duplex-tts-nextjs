@@ -4,6 +4,7 @@ Verification record, 2026-12-17.
 
 - Recipe: `agora-gradium-two-voice-nextjs`
 - SDK: `agora-agents` local build of the 2.21.0 Gradium speakers change, linked with `file:` (the 2.21.0 release is not published yet)
+- Update, 2026-12-17: the recipe now builds against the published `agora-agents` 2.21.0 from npm (`"agora-agents": "^2.21.0"`); the installed version is 2.21.0
 
 ## Automated checks
 

@@ -4,7 +4,10 @@ WORKDIR /app
 
 RUN npm install -g pnpm@10.23.0
 
-COPY package.json pnpm-lock.yaml ./
+# pnpm-workspace.yaml and .npmrc carry the repo's pnpm settings (build
+# allowlist, minimumReleaseAgeExclude, peer handling), so copy them with the
+# manifest and lockfile.
+COPY package.json pnpm-lock.yaml pnpm-workspace.yaml .npmrc ./
 RUN pnpm install --frozen-lockfile
 
 # ── build ─────────────────────────────────────────────────────────────────────

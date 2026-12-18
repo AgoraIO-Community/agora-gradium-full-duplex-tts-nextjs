@@ -1,6 +1,6 @@
 # agora-gradium-two-voice-nextjs (Next.js) — Repo Card
 
-> Next.js two-voice agent on the Agora Conversational AI Engine: Agora ASR (`AresSTT`), an Agora-managed OpenAI LLM (`gpt-4o-mini`) and Gradium TTS with two `speakers`. Requires `agora-agents` 2.21.0+ (linked locally until that release is published).
+> Next.js two-voice agent on the Agora Conversational AI Engine: Agora ASR (`AresSTT`), an Agora-managed OpenAI LLM (`gpt-4o-mini`) and Gradium TTS with two `speakers`. Requires `agora-agents` 2.21.0 or later.
 
 ## Identity
 
