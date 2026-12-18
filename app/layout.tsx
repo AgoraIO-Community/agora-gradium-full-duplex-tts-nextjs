@@ -10,7 +10,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: 'Talk to your voice agent | Agora',
   description:
-    "Two-voice agent with Gradium TTS, live transcript, streaming audio, and low latency from Agora's Conversational AI Engine—API routes in one repo.",
+    "Voice agent with two hosts on Gradium Full-Duplex TTS, live transcript, streaming audio, and low latency from Agora's Conversational AI Engine—API routes in one repo.",
   icons: {
     icon: [
       { url: '/favicon.ico' },

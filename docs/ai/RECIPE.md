@@ -1,8 +1,8 @@
 ---
 recipe_version: 0.1.0
 recipe_status: experimental
-recipe_slug: agora-gradium-two-voice-nextjs
-recipe_name: Gradium two-voice agent (Next.js)
+recipe_slug: agora-gradium-full-duplex-tts-nextjs
+recipe_name: Gradium Full-Duplex TTS Agent (Next.js)
 extension_points:
   - api.routes
   - prompts.system
@@ -24,7 +24,7 @@ stable_contracts:
   - api.stop-conversation
 ---
 
-# Build a two-voice Gradium agent with Next.js
+# Build a Gradium Full-Duplex TTS agent with Next.js
 
 ## Goal
 
@@ -32,8 +32,8 @@ Add a voice agent with two assistants who answer together in two voices to a Nod
 
 | Item | Value |
 | --- | --- |
-| Slug | `agora-gradium-two-voice-nextjs` |
-| Repository | https://github.com/AgoraIO-Community/agora-gradium-two-voice-nextjs |
+| Slug | `agora-gradium-full-duplex-tts-nextjs` |
+| Repository | https://github.com/AgoraIO-Community/agora-gradium-full-duplex-tts-nextjs |
 | Agent SDK | `agora-agents` 2.21.0 or later |
 | ASR | `AresSTT`, `en-US` (Agora-managed) |
 | LLM | `OpenAI`, `gpt-4o-mini` (Agora-managed) |
@@ -57,14 +57,14 @@ npm install agora-agents@^2.21.0 agora-token
 Run this recipe as is:
 
 ```bash
-agora init my-two-voice-agent --recipe agora-gradium-two-voice-nextjs
-cd my-two-voice-agent
+agora init my-full-duplex-tts-agent --recipe agora-gradium-full-duplex-tts-nextjs
+cd my-full-duplex-tts-agent
 # add GRADIUM_API_KEY to .env.local
 pnpm install
 pnpm run dev
 ```
 
-`agora init` writes `NEXT_PUBLIC_AGORA_APP_ID` and `NEXT_AGORA_APP_CERTIFICATE` to `.env.local`. Without the CLI, clone https://github.com/AgoraIO-Community/agora-gradium-two-voice-nextjs, then `cp env.local.example .env.local`, then `agora project env write .env.local` (or `agora quickstart env write .`) and fill in the Gradium values.
+`agora init` writes `NEXT_PUBLIC_AGORA_APP_ID` and `NEXT_AGORA_APP_CERTIFICATE` to `.env.local`. Without the CLI, clone https://github.com/AgoraIO-Community/agora-gradium-full-duplex-tts-nextjs, then `cp env.local.example .env.local`, then `agora project env write .env.local` (or `agora quickstart env write .`) and fill in the Gradium values.
 
 Environment variables (all server-side except the App ID):
 
@@ -84,7 +84,7 @@ To add the agent to your own app, copy the three route handlers, `lib/agent-conf
 
 - Browser: `components/LandingPage.tsx` fetches the token, logs in to RTM, and calls the invite and stop routes. `components/ConversationComponent.tsx` joins RTC, publishes the microphone, and subscribes to transcript, state, metrics and error events through `AgoraVoiceAI`. `components/QuickstartTranscriptPanel.tsx` labels every agent line Agents.
 - Server routes under `app/api/`: `generate-agora-token`, `invite-agent`, `stop-conversation`.
-- Agora: RTC carries audio, RTM carries events, Conversational AI Engine runs the agent. Two-voice Gradium runs as a preview feature.
+- Agora: RTC carries audio, RTM carries events, Conversational AI Engine runs the agent. Gradium Full-Duplex TTS runs as a preview feature.
 
 Flow:
 
@@ -158,7 +158,7 @@ What the SDK sends:
 - `tts`: `{ vendor: 'gradium', params: { api_key, speakers: [{ name, voice_id }, { name, voice_id }] } }`, in order, with no `voice_id`.
 - A Gradium TTS with a non-empty `speakers` list routes the whole session lifecycle (start, update, stop) to the Conversational AI preview endpoint automatically, with `agora-feature` set to `PreviewFeatures.GradiumSpeakers`. You set no host or header.
 
-### The two-voice format
+### The Full-Duplex TTS prompt format
 
 The system prompt keeps both speakers on helping the caller plan and brainstorm a voice AI agent: its purpose and users, persona and prompt, cascading pipeline or speech-to-speech, vendors and voices, latency and turn-taking, tools and data, and testing and launch. If the caller drifts, they answer in a sentence and steer back, and they do not get pulled into debates. The first speaker is the planner, who turns what the caller wants into a goal, constraints and a next step; the second is the ideas person, who suggests concrete options, an unexpected angle or a friendly counterpoint. Either can speak first. They know a short summary of Agora's Conversational AI Engine, and since they have no tools or live data they point to the Agora documentation instead of inventing prices or limits. It must also tell the LLM to:
 
@@ -189,7 +189,7 @@ Caller transcripts arrive once per completed turn. Agent transcripts stream per 
 
 ### Stopping (`app/api/stop-conversation/route.ts`)
 
-Stop by agent ID. `client.stopAgent` is production-only and cannot stop preview agents such as two-voice Gradium, so use the preview route with a ConvoAI token.
+Stop by agent ID. `client.stopAgent` is production-only and cannot stop preview agents such as Gradium Full-Duplex TTS, so use the preview route with a ConvoAI token.
 
 ```ts
 import {
@@ -202,8 +202,8 @@ import {
 
 const client = new AgoraClient({ area: Area.US, appId, appCertificate });
 
-// client.stopAgent targets the production endpoint and cannot stop two-voice
-// Gradium agents, which run on the preview endpoint. App-credentials auth needs an explicit ConvoAI REST token.
+// client.stopAgent targets the production endpoint and cannot stop Gradium
+// Full-Duplex TTS agents, which run on the preview endpoint. App-credentials auth needs an explicit ConvoAI REST token.
 const token = generateConvoAIToken({
   appId,
   appCertificate,
@@ -279,7 +279,7 @@ In the running app:
 - `client.stopAgent` does not stop these agents. Use `createPreviewRoute(client, [PreviewFeatures.GradiumSpeakers])` with a ConvoAI token.
 - Keep `RtcTokenBuilder.buildTokenWithRtm`. An RTC-only token breaks RTM login and transcripts.
 - Keep `DEFAULT_AGENT_UID` the same in the invite route and the browser.
-- Two-voice Gradium is a preview feature and needs `agora-agents` 2.21.0 or later. Its availability and behavior can change.
+- Gradium Full-Duplex TTS is a preview feature and needs `agora-agents` 2.21.0 or later. Its availability and behavior can change.
 - Keep the `isReady` guard and the `uid="0"` remap; see The client.
 - A mute control must not stop or unpublish the mic track immediately. Send silence first (`track.setVolume(0)` for about 1.5 s), then call `track.setEnabled(false)` to release the device. Otherwise the user's turn never ends if they mute mid-sentence, because turn detection never hears the pause. Clear the pending release timer on unmute and on unmount. Do not unpublish to mute. See `components/ConversationComponent.tsx`:
 

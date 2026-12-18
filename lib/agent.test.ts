@@ -3,7 +3,7 @@ import { afterEach, test } from 'node:test';
 
 import { AgoraClient, Area, PREVIEW_API_BASE_URL, PreviewFeatures } from 'agora-agents';
 
-import { buildTwoVoiceAgent } from './agent';
+import { buildFullDuplexTtsAgent } from './agent';
 import {
   buildGreeting,
   buildSystemPrompt,
@@ -39,7 +39,7 @@ async function startAndRecord(): Promise<Recorded> {
     appCertificate: 'b'.repeat(32),
   });
   const gradium = gradiumConfigFromEnv({ GRADIUM_API_KEY: 'gradium-key' });
-  const session = buildTwoVoiceAgent(client, gradium).createSession({
+  const session = buildFullDuplexTtsAgent(client, gradium).createSession({
     channel: 'room-1',
     agentUid: '1234',
     remoteUids: ['5678'],
@@ -52,7 +52,7 @@ async function startAndRecord(): Promise<Recorded> {
   return joins[0];
 }
 
-test('start body: ares asr, managed openai, two-voice gradium on the preview route', async () => {
+test('start body: ares asr, managed openai, gradium full-duplex tts on the preview route', async () => {
   const join = await startAndRecord();
 
   // Preview route: preview base URL and the Gradium speakers gate.

@@ -1,4 +1,4 @@
-> **When to Read This:** Load this when an agent needs to implement a Gradium two-voice agent in a new repo from this recipe. To add it to an existing app instead, read [../../RECIPE.md](../../RECIPE.md).
+> **When to Read This:** Load this when an agent needs to implement a Gradium Full-Duplex TTS agent in a new repo from this recipe. To add it to an existing app instead, read [../../RECIPE.md](../../RECIPE.md).
 
 # From-Scratch Bootstrap
 

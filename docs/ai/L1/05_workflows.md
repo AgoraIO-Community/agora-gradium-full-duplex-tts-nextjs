@@ -4,7 +4,7 @@
 
 ## Run Locally
 
-1. `agora init my-two-voice-agent --recipe agora-gradium-two-voice-nextjs` (or clone the repo, `cp env.local.example .env.local`, then `agora project env write .env.local` or `agora quickstart env write .`)
+1. `agora init my-full-duplex-tts-agent --recipe agora-gradium-full-duplex-tts-nextjs` (or clone the repo, `cp env.local.example .env.local`, then `agora project env write .env.local` or `agora quickstart env write .`)
 2. Add `GRADIUM_API_KEY` to `.env.local`
 3. `pnpm install`
 4. `pnpm run doctor`
@@ -65,7 +65,7 @@ Bootstrap behavior:
 
 ## Workflow: Implement a Baseline Recipe Repo
 
-1. Treat this repo as the reference implementation of the Gradium two-voice recipe.
+1. Treat this repo as the reference implementation of the Gradium Full-Duplex TTS recipe.
 2. Do not recreate Agora ConvoAI integration from memory.
 3. Follow [from_scratch_bootstrap.md](L2/from_scratch_bootstrap.md) for the implementation map and checklist.
 4. Preserve the recipe invariants in `docs/ai/RECIPE.md`.

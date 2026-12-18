@@ -3,7 +3,7 @@ import { AgoraClient, Area, ExpiresIn } from 'agora-agents';
 import { ClientStartRequest, AgentResponse } from '@/types/conversation';
 import { DEFAULT_AGENT_UID } from '@/lib/agora';
 import { gradiumConfigFromEnv } from '@/lib/agent-config';
-import { buildTwoVoiceAgent } from '@/lib/agent';
+import { buildFullDuplexTtsAgent } from '@/lib/agent';
 
 // The system prompt, greeting, speakers and model live in lib/agent-config.ts;
 // the ASR / LLM / TTS pipeline is built in lib/agent.ts.
@@ -48,10 +48,10 @@ export async function POST(request: NextRequest) {
       appCertificate,
     });
 
-    // Cascaded pipeline: Ares ASR, Agora-managed OpenAI and two-voice Gradium
-    // TTS. The SDK routes two-voice Gradium sessions to the preview endpoint
+    // Cascaded pipeline: Ares ASR, Agora-managed OpenAI and Gradium Full-Duplex TTS
+    // TTS. The SDK routes Gradium Full-Duplex TTS sessions to the preview endpoint
     // automatically; no extra headers or URLs are needed here.
-    const agent = buildTwoVoiceAgent(client, gradium);
+    const agent = buildFullDuplexTtsAgent(client, gradium);
 
     // remoteUids restricts the agent to only process audio from this user
     const session = agent.createSession({

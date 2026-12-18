@@ -1,4 +1,4 @@
-# Contributing to agora-gradium-two-voice-nextjs
+# Contributing to agora-gradium-full-duplex-tts-nextjs
 
 Thank you for your interest in contributing! This document provides guidelines for contributing to this project.
 
@@ -15,8 +15,8 @@ Thank you for your interest in contributing! This document provides guidelines f
 1. Fork and clone the repository:
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/agora-gradium-two-voice-nextjs.git
-cd agora-gradium-two-voice-nextjs
+git clone https://github.com/YOUR_USERNAME/agora-gradium-full-duplex-tts-nextjs.git
+cd agora-gradium-full-duplex-tts-nextjs
 ```
 
 2. Install dependencies:

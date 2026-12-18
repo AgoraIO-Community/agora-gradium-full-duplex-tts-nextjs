@@ -19,8 +19,8 @@ Install the Agora CLI from the [Agora CLI repository](https://github.com/AgoraIO
 4. Verify setup before running.
 
 ```bash
-agora init my-two-voice-agent --recipe agora-gradium-two-voice-nextjs   # clone + writes .env.local with the Agora keys
-cd my-two-voice-agent
+agora init my-full-duplex-tts-agent --recipe agora-gradium-full-duplex-tts-nextjs   # clone + writes .env.local with the Agora keys
+cd my-full-duplex-tts-agent
 # add GRADIUM_API_KEY to .env.local
 pnpm install
 agora project doctor --deep
@@ -28,7 +28,7 @@ agora project doctor --deep
 
 Manual path:
 
-1. `git clone https://github.com/AgoraIO-Community/agora-gradium-two-voice-nextjs` and `cd agora-gradium-two-voice-nextjs`
+1. `git clone https://github.com/AgoraIO-Community/agora-gradium-full-duplex-tts-nextjs` and `cd agora-gradium-full-duplex-tts-nextjs`
 2. `cp env.local.example .env.local`
 3. `agora project env write .env.local` (run `agora project use <project>` first, or pass `--project <name-or-id>`), or `agora quickstart env write .`
 4. Fill in `GRADIUM_API_KEY`.
@@ -49,7 +49,7 @@ Run `cp` first: `agora project env write` on a clone without an env file writes 
 
 Empty or whitespace-only values count as unset. Voice selection lives in `gradiumConfigFromEnv` in `lib/agent-config.ts`; change it to pick voices another way (per-user choice, database, UI picker).
 
-Missing Gradium values make `/api/invite-agent` return `500` with `missing required Gradium settings: ... (set them in .env.local)`. Agent behavior defaults live in `lib/agent-config.ts`. `agora-agents` 2.21.0+ is required for Gradium `speakers`; `package.json` depends on the published `"agora-agents": "^2.21.0"`. Two-voice Gradium is a preview feature; the SDK routes the session to the preview endpoint automatically.
+Missing Gradium values make `/api/invite-agent` return `500` with `missing required Gradium settings: ... (set them in .env.local)`. Agent behavior defaults live in `lib/agent-config.ts`. `agora-agents` 2.21.0+ is required for Gradium `speakers`; `package.json` depends on the published `"agora-agents": "^2.21.0"`. Gradium Full-Duplex TTS is a preview feature; the SDK routes the session to the preview endpoint automatically.
 
 ## Primary Commands
 

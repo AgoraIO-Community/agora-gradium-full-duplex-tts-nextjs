@@ -1,7 +1,7 @@
 {
-  "name": "agora-gradium-two-voice-nextjs",
+  "name": "agora-gradium-full-duplex-tts-nextjs",
   "version": "0.1.0",
-  "description": "Next.js two-voice agent recipe: Agora ASR, an Agora-managed OpenAI LLM and Gradium two-voice TTS on the Agora Conversational AI Engine",
+  "description": "Next.js Gradium Full-Duplex TTS recipe: Agora ASR, an Agora-managed OpenAI LLM and Gradium Full-Duplex TTS with two hosts on the Agora Conversational AI Engine",
   "private": true,
   "engines": {
     "node": ">=22"

@@ -1,6 +1,6 @@
 # Agent Development Guide
 
-This guide is for coding agents making changes in `agora-gradium-two-voice-nextjs`, a Next.js two-voice agent (Agora ASR, Agora-managed OpenAI LLM, Gradium two-voice TTS) built with the `agora-agents` TypeScript SDK.
+This guide is for coding agents making changes in `agora-gradium-full-duplex-tts-nextjs`, a Next.js voice agent with two hosts (Agora ASR, Agora-managed OpenAI LLM, Gradium Full-Duplex TTS) built with the `agora-agents` TypeScript SDK.
 
 ## How to Load
 
@@ -35,7 +35,7 @@ The sections below (Start Here, Patterns, Anti-Patterns, etc.) remain the canoni
 - The system prompt in `lib/agent-config.ts` keeps the two hosts on helping the caller plan and brainstorm a voice AI agent. The LLM writes `{Name}` before each speaker's words; every reply starts with a tag, and either host may open. The prompt follows Gradium's full-duplex TTS guidance (https://docs.gradium.ai/guides/full-duplex-tts): short turns, frequent switches, each line adds something, plain punctuation, numbers as words
 - The transcript does not say which voice spoke, so the client labels every agent line `Agents` and `stripSpeakerTags` in `lib/speaker-tags.ts` removes any `{Name}` tags
 - Stop uses `createPreviewRoute(client, [PreviewFeatures.GradiumSpeakers])`; `client.stopAgent` cannot stop preview agents
-- Two-voice Gradium is a preview feature. The SDK sees `tts.vendor: gradium` with a non-empty `speakers` list and routes the whole session lifecycle to the preview endpoint automatically
+- Gradium Full-Duplex TTS is a preview feature. The SDK sees `tts.vendor: gradium` with a non-empty `speakers` list and routes the whole session lifecycle to the preview endpoint automatically
 
 ## Supported Modes
 
@@ -43,7 +43,7 @@ The sections below (Start Here, Patterns, Anti-Patterns, etc.) remain the canoni
 
 - Run from the repo root with `pnpm run dev`.
 - Next.js serves the app and the route handlers at `http://localhost:3000`.
-- Local credentials are read from `.env.local`, written by `agora init my-two-voice-agent --recipe agora-gradium-two-voice-nextjs` (Agora keys), or copied from `env.local.example` and then updated with `agora project env write .env.local` (or `agora quickstart env write .`). Add `GRADIUM_API_KEY` by hand.
+- Local credentials are read from `.env.local`, written by `agora init my-full-duplex-tts-agent --recipe agora-gradium-full-duplex-tts-nextjs` (Agora keys), or copied from `env.local.example` and then updated with `agora project env write .env.local` (or `agora quickstart env write .`). Add `GRADIUM_API_KEY` by hand.
 
 ### Vercel Deployment
 

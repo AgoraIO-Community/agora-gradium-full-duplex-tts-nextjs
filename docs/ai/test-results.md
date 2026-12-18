@@ -2,7 +2,7 @@
 
 Verification record, 2026-12-17.
 
-- Recipe: `agora-gradium-two-voice-nextjs`
+- Recipe: `agora-gradium-full-duplex-tts-nextjs`
 - SDK: `agora-agents` local build of the 2.21.0 Gradium speakers change, linked with `file:` (the 2.21.0 release is not published yet)
 - Update, 2026-12-17: the recipe now builds against the published `agora-agents` 2.21.0 from npm (`"agora-agents": "^2.21.0"`); the installed version is 2.21.0
 
@@ -28,4 +28,4 @@ The Go version of this recipe was live-tested with a microphone on 2026-12-17: b
 ## Not yet verified
 
 - A live session of this Next.js version with real Gradium credentials and voices.
-- `agora init --recipe agora-gradium-two-voice-nextjs` against the recipes catalog.
+- `agora init --recipe agora-gradium-full-duplex-tts-nextjs` against the recipes catalog.

@@ -7,7 +7,7 @@
 - Next.js App Router frontend and API routes in one deployable app.
 - Browser joins Agora RTC channel and uses RTM for transcript/state/metrics/errors.
 - Server-side routes mint token and call Agora Agent Server SDK.
-- Agent runs a cascaded pipeline in Agora cloud: Agora ASR (Ares), an Agora-managed OpenAI LLM and Gradium TTS with two speakers. Two-voice Gradium routes the session to the preview endpoint.
+- Agent runs a cascaded pipeline in Agora cloud: Agora ASR (Ares), an Agora-managed OpenAI LLM and Gradium TTS with two speakers. Gradium Full-Duplex TTS routes the session to the preview endpoint.
 - The LLM tags each speaker's words with `{Name}`; Gradium switches voice on the tags. The transcript does not say which voice spoke, so the client labels every agent line `Agents`.
 
 ## Component Graph
@@ -25,7 +25,7 @@ Next.js API routes
   -> agora-agents (start/stop managed agent)
 
 Agora Cloud
-  -> Agent session (Ares ASR -> managed OpenAI LLM -> Gradium two-voice TTS)
+  -> Agent session (Ares ASR -> managed OpenAI LLM -> Gradium Full-Duplex TTS)
   -> RTM payloads (transcript, state, metrics, error)
 ```
 

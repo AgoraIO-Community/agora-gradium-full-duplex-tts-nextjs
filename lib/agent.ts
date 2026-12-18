@@ -8,13 +8,13 @@ import {
 } from '@/lib/agent-config';
 
 /**
- * Builds the cascaded two-voice agent: Agora's built-in ASR (Ares), an
+ * Builds the cascaded Gradium Full-Duplex TTS agent: Agora's built-in ASR (Ares), an
  * Agora-managed OpenAI model and Gradium TTS with two speakers.
  *
  * Because the resolved tts block is Gradium with a non-empty speakers list,
  * the SDK routes the whole session to the Conversational AI preview endpoint.
  */
-export function buildTwoVoiceAgent(client: AgoraClient, gradium: GradiumConfig): Agent {
+export function buildFullDuplexTtsAgent(client: AgoraClient, gradium: GradiumConfig): Agent {
   const [first, second] = gradium.speakers;
 
   return new Agent({

@@ -1,12 +1,12 @@
-# agora-gradium-two-voice-nextjs (Next.js) — Repo Card
+# agora-gradium-full-duplex-tts-nextjs (Next.js) — Repo Card
 
-> Next.js two-voice agent on the Agora Conversational AI Engine: Agora ASR (`AresSTT`), an Agora-managed OpenAI LLM (`gpt-4o-mini`) and Gradium TTS with two `speakers`. Requires `agora-agents` 2.21.0 or later.
+> Next.js Gradium Full-Duplex TTS agent on the Agora Conversational AI Engine: Agora ASR (`AresSTT`), an Agora-managed OpenAI LLM (`gpt-4o-mini`) and Gradium TTS with two `speakers`. Requires `agora-agents` 2.21.0 or later.
 
 ## Identity
 
 | Field | Value |
 | --- | --- |
-| Demo | `agora-gradium-two-voice-nextjs` |
+| Demo | `agora-gradium-full-duplex-tts-nextjs` |
 | Type | `frontend-app` |
 | Language | TypeScript, Next.js 16 App Router, React 19 |
 | Deploy Target | Local Node.js dev server, Vercel |

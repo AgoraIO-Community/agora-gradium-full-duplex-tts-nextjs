@@ -6,7 +6,7 @@ allowBuilds:
   sharp: true
   unrs-resolver: true
 
-# agora-agents 2.21.0 is the first release with Gradium two-voice speakers.
+# agora-agents 2.21.0 is the first release with Gradium Full-Duplex TTS speakers.
 # This entry lets the fresh 2.21.0 release install before minimumReleaseAge
 # has passed.
 minimumReleaseAgeExclude:

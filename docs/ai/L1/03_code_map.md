@@ -37,7 +37,7 @@ types/               Shared TypeScript route/component contracts
 - `agora.ts`: default constants (`DEFAULT_AGENT_UID`).
 - `conversation.ts`: transcript normalization, spacing cleanup, timestamp normalization, visualizer state mapping.
 - `agent-config.ts`: Gradium env parsing and validation, managed model, ASR language, system prompt and tagged greeting (server side).
-- `agent.ts`: `buildTwoVoiceAgent`, the `AresSTT` / `OpenAI` / `GradiumTTS` agent builder (server side).
+- `agent.ts`: `buildFullDuplexTtsAgent`, the `AresSTT` / `OpenAI` / `GradiumTTS` agent builder (server side).
 - `speaker-tags.ts`: `AGENT_LABEL` (`Agents`) and `stripSpeakerTags`, used by the transcript panel.
 - `testdata/system-prompt.txt`: the default prompt; identical in the Go, Python and Next.js recipes.
 - `*.test.ts`: unit tests run by `pnpm test` (`node --import tsx --test`).
@@ -94,5 +94,5 @@ types/               Shared TypeScript route/component contracts
 ## Related Deep Dives
 
 - [conversation_lifecycle.md](L2/conversation_lifecycle.md) — Cross-file call path during start/stop.
-- [from_scratch_bootstrap.md](L2/from_scratch_bootstrap.md) — Official baseline map for recreating the two-voice Gradium recipe in another app.
+- [from_scratch_bootstrap.md](L2/from_scratch_bootstrap.md) — Official baseline map for recreating the Gradium Full-Duplex TTS recipe in another app.
 - [transcript_pipeline.md](L2/transcript_pipeline.md) — Mapping and rendering flow from toolkit events.

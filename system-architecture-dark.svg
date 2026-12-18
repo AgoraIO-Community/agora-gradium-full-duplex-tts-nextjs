@@ -1,5 +1,5 @@
 <svg width="920" height="320" viewBox="0 0 920 320" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="title desc">
-  <title id="title">Agora Gradium Two-Voice Next.js Recipe Architecture</title>
+  <title id="title">Agora Gradium Full-Duplex TTS Next.js Recipe Architecture</title>
   <desc id="desc">Browser talks to the Next.js app for token and agent lifecycle requests. Browser and Next.js app both connect to Agora Cloud for real-time audio, transcripts, state, and agent session management.</desc>
 
   <defs>

@@ -54,9 +54,9 @@ export async function POST(request: Request) {
       appId,
       appCertificate,
     });
-    // client.stopAgent targets the production endpoint and cannot stop two-voice
-    // Gradium agents, which run on the preview endpoint, so stop through the
-    // preview route. App-credentials auth needs
+    // client.stopAgent targets the production endpoint and cannot stop Gradium
+    // Full-Duplex TTS agents, which run on the preview endpoint, so stop
+    // through the preview route. App-credentials auth needs
     // an explicit ConvoAI REST token (same shape client.stopAgent generates).
     const token = generateConvoAIToken({
       appId,

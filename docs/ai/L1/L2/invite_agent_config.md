@@ -5,7 +5,7 @@
 ## Where It Lives
 
 - `lib/agent-config.ts`: pure configuration. `gradiumConfigFromEnv`, `buildSystemPrompt`, `buildGreeting`, `MANAGED_LLM_MODEL`, `ASR_LANGUAGE`.
-- `lib/agent.ts`: `buildTwoVoiceAgent(client, gradium)` builds the `Agent` with the SDK vendor classes.
+- `lib/agent.ts`: `buildFullDuplexTtsAgent(client, gradium)` builds the `Agent` with the SDK vendor classes.
 - `app/api/invite-agent/route.ts`: receives `{ requester_id, channel_name }` from `LandingPage`, reads the env, starts a session bound to the requester's RTC channel and returns the agent ID.
 
 ## Top-Level Settings

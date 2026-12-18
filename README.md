@@ -1,8 +1,8 @@
-# agora-gradium-two-voice-nextjs
+# agora-gradium-full-duplex-tts-nextjs
 
 A Next.js voice agent with two assistants, Sydney and John, who help you plan and brainstorm a voice AI agent of your own, talking together in two different voices. It runs on Agora Conversational AI Engine as a cascaded pipeline: Agora's built-in speech recognition, an Agora-managed OpenAI model, and [Gradium](https://gradium.ai) text-to-speech with two speakers. The page shows a live transcript, agent state and per-stage latency. Built with the [`agora-agents`](https://www.npmjs.com/package/agora-agents) TypeScript SDK.
 
-Two-voice Gradium TTS is a preview feature. The SDK routes the whole session to the preview endpoint for you; you only supply credentials. It requires `agora-agents` 2.21.0 or later.
+Gradium Full-Duplex TTS is a preview feature. The SDK routes the whole session to the preview endpoint for you; you only supply credentials. It requires `agora-agents` 2.21.0 or later.
 
 ## Pipeline
 
@@ -23,8 +23,8 @@ Two-voice Gradium TTS is a preview feature. The SDK routes the whole session to 
 ## Quick start
 
 ```bash
-agora init my-two-voice-agent --recipe agora-gradium-two-voice-nextjs
-cd my-two-voice-agent
+agora init my-full-duplex-tts-agent --recipe agora-gradium-full-duplex-tts-nextjs
+cd my-full-duplex-tts-agent
 ```
 
 `agora init` clones this repo, binds an Agora project and writes `.env.local` with `NEXT_PUBLIC_AGORA_APP_ID` and `NEXT_AGORA_APP_CERTIFICATE`. Add your Gradium API key to `.env.local`:
@@ -47,8 +47,8 @@ Open the URL that `pnpm run dev` prints, allow microphone access, and start the 
 ### Manual setup
 
 ```bash
-git clone https://github.com/AgoraIO-Community/agora-gradium-two-voice-nextjs
-cd agora-gradium-two-voice-nextjs
+git clone https://github.com/AgoraIO-Community/agora-gradium-full-duplex-tts-nextjs
+cd agora-gradium-full-duplex-tts-nextjs
 cp env.local.example .env.local
 agora project use <your-project>     # or pass --project <name-or-id> below
 agora project env write .env.local   # or: agora quickstart env write .
@@ -92,7 +92,7 @@ The prompt follows Gradium's [full-duplex TTS guidance](https://docs.gradium.ai/
 - Write numbers, percentages and units as words.
 - Avoid quoted example phrases in the prompt, because the model tends to repeat them word for word.
 - Give the hosts a clear identity. The prompt tells them to introduce themselves by name and role when asked, lets the host the caller names answer first, and reminds them that earlier replies may appear in the history without the name tags.
-- Let them explain the demo. Whenever the caller asks who they are, how they work or how the demo is built, they describe the setup: Ares speech recognition, the Agora-managed OpenAI model writing tagged turns, Gradium two-voice text-to-speech, the Agora Agents SDK server, and RTM transcripts.
+- Let them explain the demo. Whenever the caller asks who they are, how they work or how the demo is built, they describe the setup: Ares speech recognition, the Agora-managed OpenAI model writing tagged turns, Gradium Full-Duplex TTS, the Agora Agents SDK server, and RTM transcripts.
 - Teach them about the voice model. The prompt includes a short factual summary of Gradium's Full-Duplex TTS (released December 17, 2026): it generates the whole conversation together so the voices hear each other, supports two or three speakers with natural gaps, overlaps and reactions, and streams audio as it is generated. Callers can ask about it without being sent to the docs. See Gradium's [launch post](https://gradium.ai/blog/full-duplex-tts-dec-2026).
 
 Because the session's TTS is Gradium with a `speakers` list, the SDK sends it to the Conversational AI preview endpoint automatically. Single-voice Gradium stays on the production endpoint.
