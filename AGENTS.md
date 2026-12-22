@@ -29,13 +29,13 @@ The sections below (Start Here, Patterns, Anti-Patterns, etc.) remain the canoni
 - Messaging: `agora-rtm` for transcripts, agent state, metrics, and error events
 - Toolkit core: `agora-agent-client-toolkit` for `AgoraVoiceAI`, transcript helpers, and turn status
 - UI components: `agora-agent-uikit` for visualizer, transcript, and mic controls
-- Server SDK: `agora-agents` 2.21.0+ (Gradium `speakers` support) for managed agent session startup, installed from npm as `"agora-agents": "^2.21.0"`
+- Server SDK: `agora-agents` 3.0.0+ (v3 platform, `https://agents.api.agora.io`), installed from npm as `"agora-agents": "^3.0.0"`. The v2 recipe lives on the `v2` branch.
 - API routes: token generation, agent invite, and stop routes live in `app/api`
-- Default agent config: cascaded pipeline built in `lib/agent.ts`: `AresSTT` (Agora's built-in ASR, `en-US` through `turnDetection.language`), `OpenAI` with the Agora-managed model `gpt-4o-mini` (no key, URL or vendor; the SDK sends it as `preset: openai_gpt_4o_mini`), and `GradiumTTS` with two `speakers`. `.env.local` needs Agora credentials plus `GRADIUM_API_KEY`; `GRADIUM_VOICE_ID_1` / `GRADIUM_VOICE_ID_2` default to `jtEKaLYNn6iif5PR` / `KWJiFWu2O9nMPYcR` and `GRADIUM_SPEAKER_1_NAME` / `GRADIUM_SPEAKER_2_NAME` to Sydney and John. Voice selection lives in `gradiumConfigFromEnv` in `lib/agent-config.ts`
+- Default agent config: cascaded pipeline built in `lib/agent.ts`: `AresSTT` (Agora's built-in ASR, `en-US` through `turnDetection.language`), `OpenAI` with the Agora-managed model `gpt-4o-mini` (no key or URL; `credential.mode: managed`), and `GradiumTTS` with two `speakers`. `.env.local` needs Agora credentials plus `GRADIUM_API_KEY`; `GRADIUM_VOICE_ID_1` / `GRADIUM_VOICE_ID_2` default to `jtEKaLYNn6iif5PR` / `KWJiFWu2O9nMPYcR` and `GRADIUM_SPEAKER_1_NAME` / `GRADIUM_SPEAKER_2_NAME` to Sydney and John. Voice selection lives in `gradiumConfigFromEnv` in `lib/agent-config.ts`
 - The system prompt in `lib/agent-config.ts` keeps the two hosts on helping the caller plan and brainstorm a voice AI agent. The LLM writes `{Name}` before each speaker's words; every reply starts with a tag, and either host may open. The prompt follows Gradium's full-duplex TTS guidance (https://docs.gradium.ai/guides/full-duplex-tts): short turns, frequent switches, each line adds something, plain punctuation, numbers as words
 - The transcript does not say which voice spoke, so the client labels every agent line `Agents` and `stripSpeakerTags` in `lib/speaker-tags.ts` removes any `{Name}` tags
-- Stop uses `createPreviewRoute(client, [PreviewFeatures.GradiumSpeakers])`; `client.stopAgent` cannot stop preview agents
-- Gradium Full-Duplex TTS is a preview feature. The SDK sees `tts.vendor: gradium` with a non-empty `speakers` list and routes the whole session lifecycle to the preview endpoint automatically
+- Stop uses `client.sessions.stop({ agentSessionId })` (v3 `sessions/{id}:stop`, no feature header); 404 `TaskNotFound` and 409 `TaskNotRunning`/`TaskConflict` count as already stopped
+- Gradium Full-Duplex TTS is early access. The SDK sees `tts.vendor: gradium` with a non-empty `speakers` list, starts an ephemeral session (`POST /v1/projects/{appid}/sessions/ephemeral`) and adds `agora-feature: avatar-actions` automatically
 
 ## Supported Modes
 
@@ -64,13 +64,13 @@ The sections below (Start Here, Patterns, Anti-Patterns, etc.) remain the canoni
 - `app/api/invite-agent/route.ts`: reads the Gradium settings, starts the agent session and returns `agent_id`.
 - `lib/agent-config.ts`: Gradium env parsing and validation, managed model, system prompt and tagged greeting; edit here for personas or the model.
 - `lib/agent.ts`: builds the ASR / LLM / TTS agent with the SDK vendor classes.
-- `app/api/stop-conversation/route.ts`: stops the agent session through the preview route (`createPreviewRoute` plus a ConvoAI token).
+- `app/api/stop-conversation/route.ts`: stops the session by ID with `client.sessions.stop`.
 - `components/LandingPage.tsx`: session bootstrap, RTM setup, provider wiring, and conversation lifecycle.
 - `components/ConversationComponent.tsx`: RTC join, mic publication, `AgoraVoiceAI` init, transcript state, and renewals.
 - `components/QuickstartConversationLayout.tsx`: in-call header, transcript rail, and controls dock.
 - `components/QuickstartPipelineMetrics.tsx`: per-stage latency chips from `AGENT_METRICS`.
 - `components/QuickstartTranscriptPanel.tsx`: live transcript rail; every agent line is labelled `Agents`.
-- `lib/agora.ts`: shared agent UID defaults.
+- `lib/agora.ts`: shared agent UID default and RTC limits (channel 64 bytes, UID 2147483647).
 - `lib/conversation.ts`: transcript normalization and visualizer state mapping.
 - `lib/speaker-tags.ts`: the `Agents` label and `stripSpeakerTags` (tests in `lib/speaker-tags.test.ts`). Keep it and its test identical across the Go, Python and Next.js versions of this recipe.
 - `lib/testdata/system-prompt.txt`: the default prompt rendered with Sydney and John; byte-identical in the Go, Python and Next.js versions of this recipe.
@@ -129,14 +129,14 @@ useEffect(() => {
 
 ### Tokens and Styling
 
-- RTM token access must come from `RtcTokenBuilder.buildTokenWithRtm`; a standard RTC-only token does not grant RTM access.
+- RTM token access must come from `generateClientToken` (RTC + RTM, no Conversational AI REST privilege); a standard RTC-only token does not grant RTM access.
 - Tailwind must scan uikit classes with `./node_modules/agora-agent-uikit/dist/**/*.{js,mjs}` in `tailwind.config.ts`.
 
 ## Working Rules
 
 - Prefer the smallest change that keeps the recipe copyable and production-style.
 - Keep RTC client creation StrictMode-safe with `useRef`, not `useMemo`.
-- Keep token generation on `RtcTokenBuilder.buildTokenWithRtm`.
+- Keep token generation on `generateClientToken`.
 - Keep transcript UID remapping aligned with the toolkit sentinel behavior.
 - Gradium settings are required server-side env vars; keep them out of client bundles.
 - Keep the `{Name}` format rules in the system prompt; without them Gradium cannot switch voices.
@@ -183,7 +183,7 @@ pnpm run build
 - Do not call `localMicrophoneTrack.close()` manually; it breaks hook ownership.
 - Do not remove the `isReady` guard.
 - Do not set `reactStrictMode: false` as a workaround.
-- Do not replace `RtcTokenBuilder.buildTokenWithRtm` with an RTC-only token builder.
+- Do not replace `generateClientToken` with an RTC-only token builder.
 - Do not hide SDK requirements only in `CLAUDE.md`; all agent-facing guidance belongs in `AGENTS.md`.
 
 ## Done Criteria

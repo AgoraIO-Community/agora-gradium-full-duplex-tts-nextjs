@@ -1,6 +1,6 @@
 # agora-gradium-full-duplex-tts-nextjs (Next.js) — Repo Card
 
-> Next.js Gradium Full-Duplex TTS agent on the Agora Conversational AI Engine: Agora ASR (`AresSTT`), an Agora-managed OpenAI LLM (`gpt-4o-mini`) and Gradium TTS with two `speakers`. Requires `agora-agents` 2.21.0 or later.
+> Next.js Gradium Full-Duplex TTS agent on the Agora Conversational AI Engine: Agora ASR (`AresSTT`), an Agora-managed OpenAI LLM (`gpt-4o-mini`) and Gradium TTS with two `speakers`. Runs on the Conversational AI v3 platform with `agora-agents` 3.0.0 or later; Gradium speakers start as an early access ephemeral session.
 
 ## Identity
 
@@ -14,7 +14,7 @@
 | Recipe Role | base |
 | Recipe Version | 0.1.0 |
 | Recipe Status | experimental |
-| Last Reviewed | 2026-12-17 |
+| Last Reviewed | 2026-12-22 |
 
 ## L1 — Summaries
 
