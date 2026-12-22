@@ -91,7 +91,7 @@ Bootstrap behavior:
 
 1. The defaults are Sydney (`jtEKaLYNn6iif5PR`) and John (`KWJiFWu2O9nMPYcR`). Set `GRADIUM_VOICE_ID_1` and `GRADIUM_VOICE_ID_2` in `.env.local` to change the voices, or change `gradiumConfigFromEnv` in `lib/agent-config.ts` to pick them another way (per-user choice, database, UI picker).
 2. Set `GRADIUM_SPEAKER_1_NAME` and `GRADIUM_SPEAKER_2_NAME` to rename the speakers. The prompt, greeting and Gradium `speakers` follow the configured names.
-3. Keep `speakers` set on `GradiumTTS`: that is what routes the session to the preview endpoint.
+3. Keep `speakers` set on `GradiumTTS`: without them Gradium speaks every line in one voice. (They also make the session early access: the SDK starts it as an ephemeral session with `agora-feature: avatar-actions`.)
 3. Re-run `pnpm run verify` before shipping.
 
 ## Workflow: Docs Refresh After Runtime Changes

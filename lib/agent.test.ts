@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { afterEach, test } from 'node:test';
 
-import { AgoraClient, Area, PREVIEW_API_BASE_URL, PreviewFeatures } from 'agora-agents';
+import { AgoraClient } from 'agora-agents';
 
 import { buildFullDuplexTtsAgent } from './agent';
 import {
@@ -14,87 +14,99 @@ import {
 type Json = Record<string, any>;
 type Recorded = { url: string; feature: string | null; body: Json };
 
+const APP_ID = 'a'.repeat(32);
 const originalFetch = globalThis.fetch;
+const originalBaseUrl = process.env.AGORA_AGENTS_V3_BASE_URL;
 afterEach(() => {
   globalThis.fetch = originalFetch;
+  if (originalBaseUrl === undefined) delete process.env.AGORA_AGENTS_V3_BASE_URL;
+  else process.env.AGORA_AGENTS_V3_BASE_URL = originalBaseUrl;
 });
 
-/** Starts a session with the real SDK and records the /join request. */
+/** Starts a session with the real SDK and records the v3 start request. */
 async function startAndRecord(): Promise<Recorded> {
+  // Check the SDK's default host, not one set in the shell.
+  delete process.env.AGORA_AGENTS_V3_BASE_URL;
   const requests: Recorded[] = [];
   globalThis.fetch = (async (input: unknown, init?: RequestInit) => {
-    const url = input instanceof Request ? input.url : String(input);
-    const headers = new Headers(input instanceof Request ? input.headers : init?.headers);
-    const raw = input instanceof Request ? await input.clone().text() : init?.body;
-    requests.push({ url, feature: headers.get('agora-feature'), body: JSON.parse(String(raw)) });
-    return new Response(JSON.stringify({ agent_id: 'agent-xyz', create_ts: 1, status: 'RUNNING' }), {
-      status: 200,
-      headers: { 'content-type': 'application/json' },
+    const request = new Request(input as RequestInfo, init);
+    requests.push({
+      url: request.url,
+      feature: request.headers.get('agora-feature'),
+      body: JSON.parse(await request.text()),
     });
+    return Response.json({ agent_session_id: 'session-xyz', create_ts: 1, status: 'starting' });
   }) as typeof fetch;
 
-  const client = new AgoraClient({
-    area: Area.US,
-    appId: 'a'.repeat(32),
-    appCertificate: 'b'.repeat(32),
-  });
+  const client = new AgoraClient({ appId: APP_ID, appCertificate: 'b'.repeat(32) });
   const gradium = gradiumConfigFromEnv({ GRADIUM_API_KEY: 'gradium-key' });
   const session = buildFullDuplexTtsAgent(client, gradium).createSession({
     channel: 'room-1',
     agentUid: '1234',
     remoteUids: ['5678'],
-    enableStringUid: false,
     idleTimeout: 30,
+    maxDuration: 3600,
+    audioScenario: 'chorus',
   });
-  assert.equal(await session.start(), 'agent-xyz');
-  const joins = requests.filter((request) => request.url.endsWith('/join'));
-  assert.equal(joins.length, 1, 'expected one /join request');
-  return joins[0];
+  assert.equal(await session.start(), 'session-xyz');
+  assert.equal(requests.length, 1, 'expected one start request');
+  return requests[0];
 }
 
-test('start body: ares asr, managed openai, gradium full-duplex tts on the preview route', async () => {
-  const join = await startAndRecord();
+test('start body: ares asr, managed openai, gradium full-duplex tts as an ephemeral session', async () => {
+  const start = await startAndRecord();
 
-  // Preview route: preview base URL and the Gradium speakers gate.
-  assert.ok(join.url.startsWith(PREVIEW_API_BASE_URL), `expected preview URL, got ${join.url}`);
-  assert.equal(join.feature, PreviewFeatures.GradiumSpeakers);
+  // Early access: an ephemeral v3 session with the avatar-actions feature header.
+  assert.equal(start.url, `https://agents.api.agora.io/v1/projects/${APP_ID}/sessions/ephemeral`);
+  assert.equal(start.feature, 'avatar-actions');
 
-  const props = join.body.properties;
-  assert.ok(!('mllm' in props), 'cascaded session must not send mllm');
-  assert.deepEqual(props.asr, { vendor: 'ares', language: 'en-US' });
+  const { agent, transport, lifecycle } = start.body;
+  assert.equal(agent.instructions, buildSystemPrompt('Sydney', 'John'));
+  assert.deepEqual(agent.greeting, { mode: 'text', text: buildGreeting('Sydney', 'John') });
 
-  // Managed OpenAI: the SDK sends a top-level preset and no key, URL, vendor or model.
-  assert.equal(join.body.preset, 'openai_gpt_4o_mini');
-  for (const key of ['api_key', 'url', 'vendor', 'params']) {
-    assert.ok(!(key in props.llm), `managed llm must not send ${key}`);
+  const pipeline = agent.pipeline;
+  assert.equal(pipeline.mode, 'cascaded');
+  assert.ok(!('mllm' in pipeline), 'cascaded session must not send mllm');
+  assert.equal(pipeline.asr.vendor, 'ares');
+  assert.equal(pipeline.asr.language, 'en-US');
+
+  // Managed OpenAI: no key or URL.
+  assert.equal(pipeline.llm.vendor, 'openai');
+  assert.equal(pipeline.llm.model, 'gpt-4o-mini');
+  assert.deepEqual(pipeline.llm.credential, { mode: 'managed' });
+  for (const key of ['api_key', 'url']) {
+    assert.ok(!(key in pipeline.llm), `managed llm must not send ${key}`);
   }
-  assert.equal(props.llm.greeting_message, buildGreeting('Sydney', 'John'));
-  assert.deepEqual(props.llm.system_messages, [
-    { role: 'system', content: buildSystemPrompt('Sydney', 'John') },
+
+  // Gradium: BYOK key, two speakers in order, no single voice_id.
+  assert.equal(pipeline.tts.vendor, 'gradium');
+  assert.deepEqual(pipeline.tts.credential, { mode: 'byok', fields: { api_key: 'gradium-key' } });
+  assert.deepEqual(pipeline.tts.params.speakers, [
+    { name: 'Sydney', voice_id: 'jtEKaLYNn6iif5PR' },
+    { name: 'John', voice_id: 'KWJiFWu2O9nMPYcR' },
   ]);
+  assert.ok(!('voice_id' in pipeline.tts.params), 'speakers replace voice_id');
 
-  // Gradium: two speakers in order, no single voice_id.
-  assert.deepEqual(props.tts, {
-    vendor: 'gradium',
-    params: {
-      api_key: 'gradium-key',
-      speakers: [
-        { name: 'Sydney', voice_id: 'jtEKaLYNn6iif5PR' },
-        { name: 'John', voice_id: 'KWJiFWu2O9nMPYcR' },
-      ],
-    },
-  });
+  assert.equal(transport.type, 'rtc');
+  assert.equal(transport.channel, 'room-1');
+  assert.equal(transport.uid, '1234');
+  assert.deepEqual(transport.subscribe_uids, ['5678']);
+  assert.equal(transport.audio_scenario, 'chorus');
+  assert.deepEqual(lifecycle, { idle_timeout_ms: 30000, max_duration_ms: 3600000 });
 
-  assert.equal(props.advanced_features.enable_rtm, true);
-  assert.equal(props.parameters.data_channel, 'rtm');
-  assert.equal(props.parameters.enable_error_message, true);
-  assert.equal(props.parameters.enable_metrics, true);
+  // v2-only fields must not reach the v3 API.
+  const raw = JSON.stringify(start.body);
+  for (const field of ['enable_rtm', 'data_channel', 'enable_metrics', 'enable_error_message',
+    'enable_string_uid', 'expires_in', 'properties', 'preset', 'greeting_message', 'system_messages']) {
+    assert.ok(!raw.includes(`"${field}"`), `unexpected v2 field ${field}`);
+  }
 });
 
 // Dry run: prints the resolved start request without calling Agora.
 // Run with: DRY_RUN=1 pnpm test
 test('dry run prints the resolved start body', { skip: !process.env.DRY_RUN }, async () => {
-  const join = await startAndRecord();
-  const body = { ...join.body, properties: { ...join.body.properties, token: '<redacted>' } };
-  console.log(`POST ${join.url}\nagora-feature: ${join.feature}\n${JSON.stringify(body, null, 2)}`);
+  const start = await startAndRecord();
+  const body: Json = { ...start.body, transport: { ...start.body.transport, token: '<redacted>' } };
+  body.agent.pipeline.tts.credential.fields.api_key = '<redacted>';
+  console.log(`POST ${start.url}\nagora-feature: ${start.feature}\n${JSON.stringify(body, null, 2)}`);
 });

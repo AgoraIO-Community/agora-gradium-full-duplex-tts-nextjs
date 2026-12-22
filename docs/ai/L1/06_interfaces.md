@@ -30,7 +30,7 @@ Body (`ClientStartRequest`):
 Success (`AgentResponse`):
 
 ```json
-{ "agent_id": "...", "create_ts": 1710000000, "state": "RUNNING" }
+{ "agent_id": "...", "create_ts": 1710000000, "state": "starting" }  // agent_id is the v3 session ID; state is the SDK session status
 ```
 
 Validation failures return `400`; server failures return `500`.
@@ -65,7 +65,7 @@ This is the complete `.env.local` contract.
 
 ## Test Coverage for Interfaces
 
-- `scripts/verify-api-contracts.ts` asserts token generation, input validation, the missing-Gradium-settings error, the invite request body (Ares ASR, managed LLM preset, Gradium speakers, preview route) and the preview-routed stop.
+- `scripts/verify-api-contracts.ts` asserts token generation, input validation, the missing-Gradium-settings error, the invite request body (ephemeral v3 start with `agora-feature: avatar-actions`, Ares ASR, managed LLM, Gradium speakers, transport and lifecycle, no v2 fields), RTC limits, and the v3 stop (`sessions/{id}:stop`, 404/409 as already stopped).
 - `lib/agent.test.ts` drives the real SDK with a mocked `fetch` and asserts the full start body; `DRY_RUN=1 pnpm test` prints it.
 - `lib/agent-config.test.ts` and `lib/speaker-tags.test.ts` cover env validation, the prompt (against `lib/testdata/system-prompt.txt`) and greeting, and `{Name}` tag stripping.
 

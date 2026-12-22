@@ -14,7 +14,7 @@ invariants:
   - lifecycle.strict-mode
   - transcript.uid-remap
   - transcript.agents-label
-  - gradium.speakers-preview-routing
+  - gradium.speakers-ephemeral-session
   - audio.mute-sends-silence
   - secrets.server-only
 stable_contracts:
@@ -34,22 +34,22 @@ Add a voice agent with two assistants who answer together in two voices to a Nod
 | --- | --- |
 | Slug | `agora-gradium-full-duplex-tts-nextjs` |
 | Repository | https://github.com/AgoraIO-Community/agora-gradium-full-duplex-tts-nextjs |
-| Agent SDK | `agora-agents` 2.21.0 or later |
+| Agent SDK | `agora-agents` 3.0.0 or later (v3 platform, `https://agents.api.agora.io`) |
 | ASR | `AresSTT`, `en-US` (Agora-managed) |
 | LLM | `OpenAI`, `gpt-4o-mini` (Agora-managed) |
-| TTS | `GradiumTTS` with two `speakers` (preview feature) |
+| TTS | `GradiumTTS` with two `speakers` (early access) |
 | Data channel | RTM (transcripts, state, metrics, errors) |
 
 ## Stack and prerequisites
 
 - Node.js 22 or newer and pnpm 10 or newer (npm works for your own app). Next.js 16 App Router, React 19, TypeScript 5.
-- Server packages: `agora-agents` 2.21.0+ and `agora-token`.
+- Server package: `agora-agents` 3.0.0+ (`generateClientToken` replaces `agora-token` for the browser token).
 - Browser packages: `agora-rtc-sdk-ng`, `agora-rtc-react`, `agora-rtm`, `agora-agent-client-toolkit` 2.10.0, `agora-agent-uikit` 1.1.0.
 - An Agora project with an App ID, an App Certificate and Conversational AI enabled.
 - A Gradium API key. The two default voices are built in.
 
 ```bash
-npm install agora-agents@^2.21.0 agora-token
+npm install agora-agents@^3.0.0
 ```
 
 ## Quick start
@@ -84,7 +84,7 @@ To add the agent to your own app, copy the three route handlers, `lib/agent-conf
 
 - Browser: `components/LandingPage.tsx` fetches the token, logs in to RTM, and calls the invite and stop routes. `components/ConversationComponent.tsx` joins RTC, publishes the microphone, and subscribes to transcript, state, metrics and error events through `AgoraVoiceAI`. `components/QuickstartTranscriptPanel.tsx` labels every agent line Agents.
 - Server routes under `app/api/`: `generate-agora-token`, `invite-agent`, `stop-conversation`.
-- Agora: RTC carries audio, RTM carries events, Conversational AI Engine runs the agent. Gradium Full-Duplex TTS runs as a preview feature.
+- Agora: RTC carries audio, RTM carries events, Conversational AI Engine runs the agent. Gradium Full-Duplex TTS is early access and runs as an ephemeral v3 session.
 
 Flow:
 
@@ -101,21 +101,19 @@ Key files: `app/api/generate-agora-token/route.ts`, `app/api/invite-agent/route.
 
 ### Tokens
 
-The user needs one token for RTC and RTM. Use `RtcTokenBuilder.buildTokenWithRtm` from `agora-token`. An RTC-only token cannot log in to RTM, so transcripts break.
+The user needs one token for RTC and RTM. Use `generateClientToken` from `agora-agents`: it signs RTC and RTM only, with no Conversational AI REST privilege. An RTC-only token cannot log in to RTM, so transcripts break.
 
 ```ts
-import { RtcTokenBuilder, RtcRole } from 'agora-token';
+import { generateClientToken } from 'agora-agents';
 
-const expirationTime = Math.floor(Date.now() / 1000) + 3600;
-const token = RtcTokenBuilder.buildTokenWithRtm(
-  APP_ID,
-  APP_CERTIFICATE,
+// channel over 64 UTF-8 bytes or uid over 2147483647 -> 400
+const token = generateClientToken({
+  appId: APP_ID,
+  appCertificate: APP_CERTIFICATE,
   channelName,
-  uid.toString(), // the RTM user ID is the same string
-  RtcRole.PUBLISHER,
-  expirationTime,
-  expirationTime,
-);
+  uid, // the RTM user ID is the same value
+  tokenExpire: 3600,
+});
 // respond { token, uid: uid.toString(), channel: channelName }
 ```
 
@@ -136,27 +134,23 @@ const [first, second] = gradium.speakers; // Sydney, John by default
 
 const agent = new Agent({
   client,
-  advancedFeatures: { enable_rtm: true },
-  parameters: { data_channel: 'rtm', enable_error_message: true, enable_metrics: true },
-  turnDetection: { language: 'en-US' }, // sent as asr.language
+  instructions: buildSystemPrompt(first.name, second.name), // agent.instructions
+  greeting: buildGreeting(first.name, second.name),         // agent.greeting
+  turnDetection: { language: 'en-US' },                     // sent as asr.language
 })
   .withStt(new AresSTT())
-  .withLlm(
-    new OpenAI({
-      model: 'gpt-4o-mini', // Agora-managed: no apiKey, url or vendor
-      greetingMessage: buildGreeting(first.name, second.name),
-      systemMessages: [{ role: 'system', content: buildSystemPrompt(first.name, second.name) }],
-    }),
-  )
+  .withLlm(new OpenAI({ model: 'gpt-4o-mini' })) // Agora-managed: no apiKey or url
   .withTts(new GradiumTTS({ apiKey: gradium.apiKey, speakers: gradium.speakers }));
 ```
 
-What the SDK sends:
+What the SDK sends (`POST /v1/projects/{appid}/sessions/ephemeral` on `https://agents.api.agora.io`):
 
-- `asr`: `{ vendor: 'ares', language: 'en-US' }`.
-- `llm`: system messages, the greeting, `style: openai`; the managed model goes out as the top-level `preset: openai_gpt_4o_mini`, with no `api_key`, `url` or `vendor`.
-- `tts`: `{ vendor: 'gradium', params: { api_key, speakers: [{ name, voice_id }, { name, voice_id }] } }`, in order, with no `voice_id`.
-- A Gradium TTS with a non-empty `speakers` list routes the whole session lifecycle (start, update, stop) to the Conversational AI preview endpoint automatically, with `agora-feature` set to `PreviewFeatures.GradiumSpeakers`. You set no host or header.
+- `agent.instructions` and `agent.greeting: { mode: 'text', text }` from the prompt and greeting builders.
+- `agent.pipeline.asr`: `{ vendor: 'ares', language: 'en-US' }`.
+- `agent.pipeline.llm`: `{ vendor: 'openai', model: 'gpt-4o-mini', credential: { mode: 'managed' } }`, with no `api_key` or `url`.
+- `agent.pipeline.tts`: `{ vendor: 'gradium', credential: { mode: 'byok', fields: { api_key } }, params: { speakers: [{ name, voice_id }, { name, voice_id }] } }`, in order, with no `voice_id`.
+- `transport` (`channel`, `uid`, `subscribe_uids`, `token`, `audio_scenario: 'chorus'`) and `lifecycle` (`idle_timeout_ms`, `max_duration_ms`).
+- Gradium with a non-empty `speakers` list is early access, so the SDK starts an ephemeral session and adds `agora-feature: avatar-actions` to the start request. You set no host or header.
 
 ### The Full-Duplex TTS prompt format
 
@@ -189,40 +183,22 @@ Caller transcripts arrive once per completed turn. Agent transcripts stream per 
 
 ### Stopping (`app/api/stop-conversation/route.ts`)
 
-Stop by agent ID. `client.stopAgent` is production-only and cannot stop preview agents such as Gradium Full-Duplex TTS, so use the preview route with a ConvoAI token.
+Stop by session ID. The stop needs no feature header: it is the same `POST /v1/projects/{appid}/sessions/{id}:stop` as for any session.
 
 ```ts
-import {
-  AgoraClient,
-  Area,
-  PreviewFeatures,
-  createPreviewRoute,
-  generateConvoAIToken,
-} from 'agora-agents';
+import { AgoraClient, V3Error } from 'agora-agents';
 
-const client = new AgoraClient({ area: Area.US, appId, appCertificate });
-
-// client.stopAgent targets the production endpoint and cannot stop Gradium
-// Full-Duplex TTS agents, which run on the preview endpoint. App-credentials auth needs an explicit ConvoAI REST token.
-const token = generateConvoAIToken({
-  appId,
-  appCertificate,
-  channelName: 'stop',
-  uid: 0,
-});
-const route = createPreviewRoute(client, [PreviewFeatures.GradiumSpeakers]);
-await route.agents.stop(
-  { appid: appId, agentId: agent_id },
-  { headers: { Authorization: `agora token=${token}` } },
-);
+const client = new AgoraClient({ appId, appCertificate });
+// agent_id carries the session ID returned by /api/invite-agent.
+await client.sessions.stop({ agentSessionId: agent_id });
 ```
 
-The route treats a `404` or an "already in the process of shutting down" error as success and returns `{ success: true, state: 'already-stopping' }`.
+The route treats a `V3Error` 404 `TaskNotFound` or 409 `TaskNotRunning`/`TaskConflict` as success and returns `{ success: true, state: 'already-stopping' }`.
 
 ## API contract
 
 - `GET /api/generate-agora-token?uid=<int>&channel=<name>` returns `{ token, uid, channel }`. Both parameters are optional. `500` if the Agora variables are missing.
-- `POST /api/invite-agent` takes `{ requester_id, channel_name }` and returns `{ agent_id, create_ts, state: "RUNNING" }`. Missing fields return `400`. A missing `GRADIUM_API_KEY`, invalid speaker names or SDK errors return `500` with an `error` message.
+- `POST /api/invite-agent` takes `{ requester_id, channel_name }` and returns `{ agent_id, create_ts, state }` (`agent_id` is the v3 session ID; `state` is the SDK session status). Missing fields, a channel over 64 bytes, a `requester_id` over 2147483647 or an SDK validation error (`V3ValidationError`) return `400`. A missing `GRADIUM_API_KEY`, invalid speaker names or SDK errors return `500` with an `error` message.
 - `POST /api/stop-conversation` takes `{ agent_id }` and returns `{ success: true }` or `{ success: true, state: "already-stopping" }`. A missing `agent_id` returns `400`.
 
 ## The client
@@ -245,7 +221,6 @@ The route treats a `404` or an "already in the process of shutting down" error a
 - Personas, topic, format rules and greeting: `buildSystemPrompt` and `buildGreeting` in `lib/agent-config.ts`. Keep the `{Name}` rules, and update `lib/testdata/system-prompt.txt`.
 - Names and voices: `GRADIUM_SPEAKER_1_NAME`, `GRADIUM_SPEAKER_2_NAME`, `GRADIUM_VOICE_ID_1`, `GRADIUM_VOICE_ID_2`, or edit `gradiumConfigFromEnv`.
 - Model: `MANAGED_LLM_MODEL` in `lib/agent-config.ts` (`gpt-4o-mini`, `gpt-4.1-mini`, `gpt-5-nano` or `gpt-5-mini` are Agora-managed).
-- Region: change `Area.US` in the invite and stop routes together (`Area.EU`, `Area.AP`).
 - Agent UID: `DEFAULT_AGENT_UID` in `lib/agora.ts`.
 - UI: edit the layout, transcript, metrics and pre-call components under `components/`.
 - After changing routes or contracts, update `scripts/verify-api-contracts.ts`, the tests in `lib/` and the files in `docs/ai/`.
@@ -271,15 +246,16 @@ In the running app:
 
 ## Gotchas
 
-- Keep `speakers` on `GradiumTTS`. The SDK routes the session to the preview endpoint because of it; single-voice Gradium uses production.
+- Keep `speakers` on `GradiumTTS`. Without them the session is plain single-voice Gradium and the `{Name}` tags are not turned into voices.
 - `speakers` and `voiceId` cannot be combined. Speaker names must be unique and must not contain `{` or `}`.
 - The system prompt must keep the `{Name}` rules. Without tags, everything is spoken in the first voice; with an unknown name the tag may be spoken aloud.
 - Managed OpenAI takes only `model` plus prompt options. Adding `apiKey`, `url` or `vendor` leaves managed mode.
 - Never expose `NEXT_AGORA_APP_CERTIFICATE` or `GRADIUM_API_KEY` to the client. Only `NEXT_PUBLIC_AGORA_APP_ID` is public. Keep `agora-agents` out of client bundles.
-- `client.stopAgent` does not stop these agents. Use `createPreviewRoute(client, [PreviewFeatures.GradiumSpeakers])` with a ConvoAI token.
-- Keep `RtcTokenBuilder.buildTokenWithRtm`. An RTC-only token breaks RTM login and transcripts.
+- Gradium speakers run only as an ephemeral session, never as a saved agent. Stop by session ID with `client.sessions.stop`; no feature header is needed.
+- If you add `temperature` or `topP` to the LLM, use at most one decimal place; the v3 API rejects more.
+- Keep `generateClientToken` (RTC + RTM). An RTC-only token breaks RTM login and transcripts.
 - Keep `DEFAULT_AGENT_UID` the same in the invite route and the browser.
-- Gradium Full-Duplex TTS is a preview feature and needs `agora-agents` 2.21.0 or later. Its availability and behavior can change.
+- Gradium Full-Duplex TTS is early access and needs `agora-agents` 3.0.0 or later. Its availability and behavior can change. The v2 recipe lives on the `v2` branch.
 - Keep the `isReady` guard and the `uid="0"` remap; see The client.
 - A mute control must not stop or unpublish the mic track immediately. Send silence first (`track.setVolume(0)` for about 1.5 s), then call `track.setEnabled(false)` to release the device. Otherwise the user's turn never ends if they mute mid-sentence, because turn detection never hears the pause. Clear the pending release timer on unmute and on unmount. Do not unpublish to mute. See `components/ConversationComponent.tsx`:
 

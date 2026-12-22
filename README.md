@@ -2,7 +2,7 @@
 
 A Next.js voice agent with two assistants, Sydney and John, who help you plan and brainstorm a voice AI agent of your own, talking together in two different voices. It runs on Agora Conversational AI Engine as a cascaded pipeline: Agora's built-in speech recognition, an Agora-managed OpenAI model, and [Gradium](https://gradium.ai) text-to-speech with two speakers. The page shows a live transcript, agent state and per-stage latency. Built with the [`agora-agents`](https://www.npmjs.com/package/agora-agents) TypeScript SDK.
 
-Gradium Full-Duplex TTS is a preview feature. The SDK routes the whole session to the preview endpoint for you; you only supply credentials. It requires `agora-agents` 2.21.0 or later.
+This recipe runs on the Agora Conversational AI **v3** platform (`https://agents.api.agora.io`) with `agora-agents` 3.0.0 or later. Gradium Full-Duplex TTS is early access: the SDK starts each session as an ephemeral session and adds the `agora-feature: avatar-actions` header for you; you only supply credentials. The v2 version of this recipe is on the [`v2` branch](https://github.com/AgoraIO-Community/agora-gradium-full-duplex-tts-nextjs/tree/v2).
 
 ## Pipeline
 
@@ -18,7 +18,7 @@ Gradium Full-Duplex TTS is a preview feature. The SDK routes the whole session t
 - The [Agora CLI](https://github.com/AgoraIO-Community/cli) (optional, but the fastest path).
 - An Agora project with an App ID, an App Certificate and Conversational AI enabled ([Agora Console](https://console.agora.io)).
 - A Gradium API key. The two default voices are built in.
-- `agora-agents` 2.21.0 or later (already set in `package.json`).
+- `agora-agents` 3.0.0 or later (already set in `package.json`).
 
 ## Quick start
 
@@ -95,14 +95,14 @@ The prompt follows Gradium's [full-duplex TTS guidance](https://docs.gradium.ai/
 - Let them explain the demo. Whenever the caller asks who they are, how they work or how the demo is built, they describe the setup: Ares speech recognition, the Agora-managed OpenAI model writing tagged turns, Gradium Full-Duplex TTS, the Agora Agents SDK server, and RTM transcripts.
 - Teach them about the voice model. The prompt includes a short factual summary of Gradium's Full-Duplex TTS (released December 17, 2026): it generates the whole conversation together so the voices hear each other, supports two or three speakers with natural gaps, overlaps and reactions, and streams audio as it is generated. Callers can ask about it without being sent to the docs. See Gradium's [launch post](https://gradium.ai/blog/full-duplex-tts-dec-2026).
 
-Because the session's TTS is Gradium with a `speakers` list, the SDK sends it to the Conversational AI preview endpoint automatically. Single-voice Gradium stays on the production endpoint.
+Because the session's TTS is Gradium with a `speakers` list, the SDK starts it as an ephemeral v3 session and adds `agora-feature: avatar-actions` automatically.
 
 ## How it works
 
 - The browser requests an RTC + RTM token from `/api/generate-agora-token`, logs in to RTM and joins the channel.
 - `POST /api/invite-agent` builds the agent in [`lib/agent.ts`](./lib/agent.ts) from the settings in [`lib/agent-config.ts`](./lib/agent-config.ts) and starts it. The response includes `agent_id`.
 - Audio flows over RTC. Transcripts, agent state, metrics and errors arrive over RTM.
-- `POST /api/stop-conversation` stops the agent through the preview route with `PreviewFeatures.GradiumSpeakers`, because `client.stopAgent` only targets the production endpoint.
+- `POST /api/stop-conversation` stops the session by ID with `client.sessions.stop` (`sessions/{id}:stop`, no feature header). A session that already ended (404, or 409 `TaskNotRunning`) counts as stopped.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="./system-architecture-dark.svg">
@@ -114,7 +114,6 @@ Because the session's TTS is Gradium with a `speakers` list, the SDK sends it to
 - Personas, topic, format rules and greeting: `buildSystemPrompt` and `buildGreeting` in [`lib/agent-config.ts`](./lib/agent-config.ts). Keep the `{Name}` rules, or the voices will not switch, and update `lib/testdata/system-prompt.txt` when you change the prompt.
 - Names and voices: `GRADIUM_SPEAKER_1_NAME`, `GRADIUM_SPEAKER_2_NAME`, `GRADIUM_VOICE_ID_1`, `GRADIUM_VOICE_ID_2`. Voice selection lives in one function, `gradiumConfigFromEnv` in [`lib/agent-config.ts`](./lib/agent-config.ts). To choose voices another way (a per-user choice, a database, a UI picker), change that function. The SDK just takes a `speakers` list of names and voice IDs.
 - Model: `MANAGED_LLM_MODEL` in [`lib/agent-config.ts`](./lib/agent-config.ts). Agora-managed OpenAI models are `gpt-4o-mini`, `gpt-4.1-mini`, `gpt-5-nano` and `gpt-5-mini`; any other model needs your own OpenAI key and URL.
-- Region: change `Area.US` in the invite and stop routes together.
 
 ## Muting
 
@@ -136,7 +135,7 @@ pnpm run build
 
 - Agent does not join, or transcripts are missing: run `agora project doctor --deep`.
 - `/api/invite-agent` returns `missing required Gradium settings`: add `GRADIUM_API_KEY` to `.env.local` and restart the dev server.
-- RTM login fails: keep `RtcTokenBuilder.buildTokenWithRtm` in the token route. An RTC-only token cannot log in to RTM.
+- RTM login fails: keep `generateClientToken` (RTC + RTM) in the token route. An RTC-only token cannot log in to RTM.
 - Agent joins but never speaks: check `GRADIUM_API_KEY` and any voice ID overrides.
 - Both parts use one voice, or braces are spoken aloud: the LLM output is missing the `{Name}` tags or uses a name that is not configured. Keep the format rules in the system prompt.
 - Transcript speakers inverted: check the `uid === "0"` remap in [`components/ConversationComponent.tsx`](./components/ConversationComponent.tsx).

@@ -49,7 +49,7 @@ Run `cp` first: `agora project env write` on a clone without an env file writes 
 
 Empty or whitespace-only values count as unset. Voice selection lives in `gradiumConfigFromEnv` in `lib/agent-config.ts`; change it to pick voices another way (per-user choice, database, UI picker).
 
-Missing Gradium values make `/api/invite-agent` return `500` with `missing required Gradium settings: ... (set them in .env.local)`. Agent behavior defaults live in `lib/agent-config.ts`. `agora-agents` 2.21.0+ is required for Gradium `speakers`; `package.json` depends on the published `"agora-agents": "^2.21.0"`. Gradium Full-Duplex TTS is a preview feature; the SDK routes the session to the preview endpoint automatically.
+Missing Gradium values make `/api/invite-agent` return `500` with `missing required Gradium settings: ... (set them in .env.local)`. Agent behavior defaults live in `lib/agent-config.ts`. `agora-agents` 3.0.0+ is required (v3 platform); `package.json` depends on `"agora-agents": "^3.0.0"`. Gradium Full-Duplex TTS is early access: the SDK starts an ephemeral session and adds `agora-feature: avatar-actions`.
 
 ## Primary Commands
 
@@ -93,7 +93,7 @@ Requires env/project binding:
 | Symptom | Probable Cause | First Check | Fix Path |
 | --- | --- | --- | --- |
 | Agent never joins | Invite route or env mismatch | `pnpm run doctor` and invite route logs | Verify the shared agent UID and invite payload |
-| Transcript missing | RTM token capability missing | Token route implementation | Ensure `buildTokenWithRtm` remains unchanged |
+| Transcript missing | RTM token capability missing | Token route implementation | Ensure `generateClientToken` remains unchanged |
 | `verify` fails at doctor | Project not bound | `agora project use` output | Re-bind project and rewrite `.env.local` |
 | Mic publishes but no agent response | Agent start failed | UI warning (`agentJoinError`) | Inspect `/api/invite-agent` response |
 
